@@ -46,7 +46,7 @@ Builds:
     prebuild:
       - flutterVersion=$(sed -n -E "s/.*flutter-version:\s'(.*)'/\1/p" ../.github/workflows/release.yml)
       - '[[ $flutterVersion ]]'
-      - git -C $$flutter$$ checkout -f $flutterVersion
+      - git -C $$flutter$$ checkout -f -B stable $flutterVersion
       - export orig=$(cd .. && pwd)
       - export proj=/home/runner/work/SoftSSTP/SoftSSTP/SoftSSTP
       - mv $orig /home/runner/work/SoftSSTP/SoftSSTP
@@ -106,7 +106,7 @@ Builds:
     prebuild:
       - flutterVersion=$(sed -n -E "s/.*flutter-version:\s'(.*)'/\1/p" ../.github/workflows/release.yml)
       - '[[ $flutterVersion ]]'
-      - git -C $$flutter$$ checkout -f $flutterVersion
+      - git -C $$flutter$$ checkout -f -B stable $flutterVersion
       - export orig=$(cd .. && pwd)
       - export proj=/home/runner/work/SoftSSTP/SoftSSTP/SoftSSTP
       - mv $orig /home/runner/work/SoftSSTP/SoftSSTP
