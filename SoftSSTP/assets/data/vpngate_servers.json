@@ -1,453 +1,56 @@
 {
-  "generated": "2026-12-14T19:08:39.954992Z",
+  "generated": "2026-12-21T10:30:16.239202Z",
   "source": "https://www.vpngate.net/en/",
   "servers": [
     {
       "protocol": "sstp",
-      "host": "public-vpn-255.opengw.net",
+      "host": "public-vpn-90.opengw.net",
       "port": 443,
       "countryCode": "JP",
       "countryName": "Japan",
-      "lineQuality": "541.44 Mbps"
+      "lineQuality": "363.60 Mbps"
     },
     {
       "protocol": "softether",
-      "host": "public-vpn-255.opengw.net",
-      "port": 443,
-      "countryCode": "JP",
-      "countryName": "Japan",
-      "lineQuality": "541.44 Mbps"
-    },
-    {
-      "protocol": "sstp",
-      "host": "public-vpn-46.opengw.net",
-      "port": 443,
-      "countryCode": "JP",
-      "countryName": "Japan",
-      "lineQuality": "235.87 Mbps"
-    },
-    {
-      "protocol": "softether",
-      "host": "public-vpn-46.opengw.net",
-      "port": 443,
-      "countryCode": "JP",
-      "countryName": "Japan",
-      "lineQuality": "235.87 Mbps"
-    },
-    {
-      "protocol": "sstp",
-      "host": "vpn718892088.opengw.net",
-      "port": 1590,
-      "countryCode": "US",
-      "countryName": "United States",
-      "lineQuality": "160.19 Mbps"
-    },
-    {
-      "protocol": "softether",
-      "host": "vpn718892088.opengw.net",
-      "port": 1590,
-      "countryCode": "US",
-      "countryName": "United States",
-      "lineQuality": "160.19 Mbps"
-    },
-    {
-      "protocol": "sstp",
-      "host": "public-vpn-95.opengw.net",
-      "port": 443,
-      "countryCode": "JP",
-      "countryName": "Japan",
-      "lineQuality": "947.56 Mbps"
-    },
-    {
-      "protocol": "softether",
-      "host": "public-vpn-95.opengw.net",
-      "port": 443,
-      "countryCode": "JP",
-      "countryName": "Japan",
-      "lineQuality": "947.56 Mbps"
-    },
-    {
-      "protocol": "sstp",
-      "host": "public-vpn-192.opengw.net",
-      "port": 443,
-      "countryCode": "JP",
-      "countryName": "Japan",
-      "lineQuality": "174.18 Mbps"
-    },
-    {
-      "protocol": "softether",
-      "host": "public-vpn-192.opengw.net",
+      "host": "public-vpn-90.opengw.net",
       "port": 443,
       "udpPort": 1195,
       "countryCode": "JP",
       "countryName": "Japan",
-      "lineQuality": "174.18 Mbps"
+      "lineQuality": "363.60 Mbps"
     },
     {
       "protocol": "sstp",
-      "host": "public-vpn-114.opengw.net",
+      "host": "public-vpn-219.opengw.net",
       "port": 443,
       "countryCode": "JP",
       "countryName": "Japan",
-      "lineQuality": "192.76 Mbps"
+      "lineQuality": "250.94 Mbps"
     },
     {
       "protocol": "softether",
-      "host": "public-vpn-114.opengw.net",
-      "port": 443,
-      "countryCode": "JP",
-      "countryName": "Japan",
-      "lineQuality": "192.76 Mbps"
-    },
-    {
-      "protocol": "sstp",
-      "host": "public-vpn-259.opengw.net",
-      "port": 443,
-      "countryCode": "JP",
-      "countryName": "Japan",
-      "lineQuality": "180.26 Mbps"
-    },
-    {
-      "protocol": "softether",
-      "host": "public-vpn-259.opengw.net",
-      "port": 443,
-      "countryCode": "JP",
-      "countryName": "Japan",
-      "lineQuality": "180.26 Mbps"
-    },
-    {
-      "protocol": "sstp",
-      "host": "public-vpn-237.opengw.net",
-      "port": 443,
-      "countryCode": "JP",
-      "countryName": "Japan",
-      "lineQuality": "161.29 Mbps"
-    },
-    {
-      "protocol": "softether",
-      "host": "public-vpn-237.opengw.net",
-      "port": 443,
-      "countryCode": "JP",
-      "countryName": "Japan",
-      "lineQuality": "161.29 Mbps"
-    },
-    {
-      "protocol": "sstp",
-      "host": "public-vpn-206.opengw.net",
-      "port": 443,
-      "countryCode": "JP",
-      "countryName": "Japan",
-      "lineQuality": "342.18 Mbps"
-    },
-    {
-      "protocol": "softether",
-      "host": "public-vpn-206.opengw.net",
+      "host": "public-vpn-219.opengw.net",
       "port": 443,
       "udpPort": 1195,
       "countryCode": "JP",
       "countryName": "Japan",
-      "lineQuality": "342.18 Mbps"
+      "lineQuality": "250.94 Mbps"
     },
     {
       "protocol": "sstp",
-      "host": "public-vpn-119.opengw.net",
+      "host": "public-vpn-104.opengw.net",
       "port": 443,
       "countryCode": "JP",
       "countryName": "Japan",
-      "lineQuality": "419.98 Mbps"
+      "lineQuality": "240.59 Mbps"
     },
     {
       "protocol": "softether",
-      "host": "public-vpn-119.opengw.net",
+      "host": "public-vpn-104.opengw.net",
       "port": 443,
       "countryCode": "JP",
       "countryName": "Japan",
-      "lineQuality": "419.98 Mbps"
-    },
-    {
-      "protocol": "sstp",
-      "host": "public-vpn-153.opengw.net",
-      "port": 443,
-      "countryCode": "JP",
-      "countryName": "Japan",
-      "lineQuality": "261.08 Mbps"
-    },
-    {
-      "protocol": "softether",
-      "host": "public-vpn-153.opengw.net",
-      "port": 443,
-      "countryCode": "JP",
-      "countryName": "Japan",
-      "lineQuality": "261.08 Mbps"
-    },
-    {
-      "protocol": "sstp",
-      "host": "public-vpn-213.opengw.net",
-      "port": 443,
-      "countryCode": "JP",
-      "countryName": "Japan",
-      "lineQuality": "244.81 Mbps"
-    },
-    {
-      "protocol": "softether",
-      "host": "public-vpn-213.opengw.net",
-      "port": 443,
-      "countryCode": "JP",
-      "countryName": "Japan",
-      "lineQuality": "244.81 Mbps"
-    },
-    {
-      "protocol": "sstp",
-      "host": "public-vpn-159.opengw.net",
-      "port": 443,
-      "countryCode": "JP",
-      "countryName": "Japan",
-      "lineQuality": "181.73 Mbps"
-    },
-    {
-      "protocol": "softether",
-      "host": "public-vpn-159.opengw.net",
-      "port": 443,
-      "countryCode": "JP",
-      "countryName": "Japan",
-      "lineQuality": "181.73 Mbps"
-    },
-    {
-      "protocol": "sstp",
-      "host": "public-vpn-121.opengw.net",
-      "port": 443,
-      "countryCode": "JP",
-      "countryName": "Japan",
-      "lineQuality": "176.58 Mbps"
-    },
-    {
-      "protocol": "softether",
-      "host": "public-vpn-121.opengw.net",
-      "port": 443,
-      "udpPort": 1195,
-      "countryCode": "JP",
-      "countryName": "Japan",
-      "lineQuality": "176.58 Mbps"
-    },
-    {
-      "protocol": "sstp",
-      "host": "public-vpn-58.opengw.net",
-      "port": 443,
-      "countryCode": "JP",
-      "countryName": "Japan",
-      "lineQuality": "453.37 Mbps"
-    },
-    {
-      "protocol": "softether",
-      "host": "public-vpn-58.opengw.net",
-      "port": 443,
-      "udpPort": 1195,
-      "countryCode": "JP",
-      "countryName": "Japan",
-      "lineQuality": "453.37 Mbps"
-    },
-    {
-      "protocol": "sstp",
-      "host": "vpn644161234.opengw.net",
-      "port": 1807,
-      "countryCode": "JP",
-      "countryName": "Japan",
-      "lineQuality": "143.23 Mbps"
-    },
-    {
-      "protocol": "softether",
-      "host": "vpn644161234.opengw.net",
-      "port": 1807,
-      "udpPort": 1223,
-      "countryCode": "JP",
-      "countryName": "Japan",
-      "lineQuality": "143.23 Mbps"
-    },
-    {
-      "protocol": "sstp",
-      "host": "vpn647204175.opengw.net",
-      "port": 1667,
-      "countryCode": "JP",
-      "countryName": "Japan",
-      "lineQuality": "233.48 Mbps"
-    },
-    {
-      "protocol": "softether",
-      "host": "vpn647204175.opengw.net",
-      "port": 1667,
-      "udpPort": 1327,
-      "countryCode": "JP",
-      "countryName": "Japan",
-      "lineQuality": "233.48 Mbps"
-    },
-    {
-      "protocol": "sstp",
-      "host": "vpn528064170.opengw.net",
-      "port": 1955,
-      "countryCode": "JP",
-      "countryName": "Japan",
-      "lineQuality": "446.11 Mbps"
-    },
-    {
-      "protocol": "softether",
-      "host": "vpn528064170.opengw.net",
-      "port": 1955,
-      "udpPort": 1417,
-      "countryCode": "JP",
-      "countryName": "Japan",
-      "lineQuality": "446.11 Mbps"
-    },
-    {
-      "protocol": "sstp",
-      "host": "vpn107768805.opengw.net",
-      "port": 995,
-      "countryCode": "KR",
-      "countryName": "Korea Republic of",
-      "lineQuality": "372.63 Mbps"
-    },
-    {
-      "protocol": "softether",
-      "host": "vpn107768805.opengw.net",
-      "port": 995,
-      "udpPort": 1195,
-      "countryCode": "KR",
-      "countryName": "Korea Republic of",
-      "lineQuality": "372.63 Mbps"
-    },
-    {
-      "protocol": "sstp",
-      "host": "public-vpn-210.opengw.net",
-      "port": 443,
-      "countryCode": "JP",
-      "countryName": "Japan",
-      "lineQuality": "192.97 Mbps"
-    },
-    {
-      "protocol": "softether",
-      "host": "public-vpn-210.opengw.net",
-      "port": 443,
-      "udpPort": 1195,
-      "countryCode": "JP",
-      "countryName": "Japan",
-      "lineQuality": "192.97 Mbps"
-    },
-    {
-      "protocol": "sstp",
-      "host": "laud.opengw.net",
-      "port": 443,
-      "countryCode": "JP",
-      "countryName": "Japan",
-      "lineQuality": "531.23 Mbps"
-    },
-    {
-      "protocol": "softether",
-      "host": "laud.opengw.net",
-      "port": 443,
-      "udpPort": 1194,
-      "countryCode": "JP",
-      "countryName": "Japan",
-      "lineQuality": "531.23 Mbps"
-    },
-    {
-      "protocol": "sstp",
-      "host": "vpn192397778.opengw.net",
-      "port": 995,
-      "countryCode": "MM",
-      "countryName": "Myanmar",
-      "lineQuality": "122.35 Mbps"
-    },
-    {
-      "protocol": "softether",
-      "host": "vpn192397778.opengw.net",
-      "port": 995,
-      "udpPort": 1195,
-      "countryCode": "MM",
-      "countryName": "Myanmar",
-      "lineQuality": "122.35 Mbps"
-    },
-    {
-      "protocol": "sstp",
-      "host": "public-vpn-54.opengw.net",
-      "port": 443,
-      "countryCode": "JP",
-      "countryName": "Japan",
-      "lineQuality": "508.88 Mbps"
-    },
-    {
-      "protocol": "softether",
-      "host": "public-vpn-54.opengw.net",
-      "port": 443,
-      "countryCode": "JP",
-      "countryName": "Japan",
-      "lineQuality": "508.88 Mbps"
-    },
-    {
-      "protocol": "sstp",
-      "host": "vpn915697219.opengw.net",
-      "port": 995,
-      "countryCode": "KR",
-      "countryName": "Korea Republic of",
-      "lineQuality": "378.40 Mbps"
-    },
-    {
-      "protocol": "softether",
-      "host": "vpn915697219.opengw.net",
-      "port": 995,
-      "udpPort": 1195,
-      "countryCode": "KR",
-      "countryName": "Korea Republic of",
-      "lineQuality": "378.40 Mbps"
-    },
-    {
-      "protocol": "sstp",
-      "host": "vpn799731089.opengw.net",
-      "port": 995,
-      "countryCode": "KR",
-      "countryName": "Korea Republic of",
-      "lineQuality": "55.18 Mbps"
-    },
-    {
-      "protocol": "softether",
-      "host": "vpn799731089.opengw.net",
-      "port": 995,
-      "udpPort": 1195,
-      "countryCode": "KR",
-      "countryName": "Korea Republic of",
-      "lineQuality": "55.18 Mbps"
-    },
-    {
-      "protocol": "sstp",
-      "host": "vpn541474874.opengw.net",
-      "port": 1929,
-      "countryCode": "KR",
-      "countryName": "Korea Republic of",
-      "lineQuality": "458.63 Mbps"
-    },
-    {
-      "protocol": "softether",
-      "host": "vpn541474874.opengw.net",
-      "port": 1929,
-      "udpPort": 1508,
-      "countryCode": "KR",
-      "countryName": "Korea Republic of",
-      "lineQuality": "458.63 Mbps"
-    },
-    {
-      "protocol": "sstp",
-      "host": "vpn397955876.opengw.net",
-      "port": 1938,
-      "countryCode": "RU",
-      "countryName": "Russian Federation",
-      "lineQuality": "330.69 Mbps"
-    },
-    {
-      "protocol": "softether",
-      "host": "vpn397955876.opengw.net",
-      "port": 1938,
-      "udpPort": 1550,
-      "countryCode": "RU",
-      "countryName": "Russian Federation",
-      "lineQuality": "330.69 Mbps"
+      "lineQuality": "240.59 Mbps"
     },
     {
       "protocol": "sstp",
@@ -455,7 +58,7 @@
       "port": 443,
       "countryCode": "JP",
       "countryName": "Japan",
-      "lineQuality": "203.31 Mbps"
+      "lineQuality": "242.96 Mbps"
     },
     {
       "protocol": "softether",
@@ -464,1023 +67,1215 @@
       "udpPort": 1195,
       "countryCode": "JP",
       "countryName": "Japan",
-      "lineQuality": "203.31 Mbps"
+      "lineQuality": "242.96 Mbps"
     },
     {
       "protocol": "sstp",
-      "host": "vpn314046814.opengw.net",
-      "port": 1792,
-      "countryCode": "KR",
-      "countryName": "Korea Republic of",
-      "lineQuality": "85.59 Mbps"
-    },
-    {
-      "protocol": "softether",
-      "host": "vpn314046814.opengw.net",
-      "port": 1792,
-      "udpPort": 1772,
-      "countryCode": "KR",
-      "countryName": "Korea Republic of",
-      "lineQuality": "85.59 Mbps"
-    },
-    {
-      "protocol": "sstp",
-      "host": "vpn812357243.opengw.net",
-      "port": 1752,
-      "countryCode": "KR",
-      "countryName": "Korea Republic of",
-      "lineQuality": "439.03 Mbps"
-    },
-    {
-      "protocol": "softether",
-      "host": "vpn812357243.opengw.net",
-      "port": 1752,
-      "udpPort": 1827,
-      "countryCode": "KR",
-      "countryName": "Korea Republic of",
-      "lineQuality": "439.03 Mbps"
-    },
-    {
-      "protocol": "sstp",
-      "host": "public-vpn-117.opengw.net",
+      "host": "public-vpn-131.opengw.net",
       "port": 443,
       "countryCode": "JP",
       "countryName": "Japan",
-      "lineQuality": "139.24 Mbps"
+      "lineQuality": "228.36 Mbps"
     },
     {
       "protocol": "softether",
-      "host": "public-vpn-117.opengw.net",
+      "host": "public-vpn-131.opengw.net",
       "port": 443,
       "countryCode": "JP",
       "countryName": "Japan",
-      "lineQuality": "139.24 Mbps"
+      "lineQuality": "228.36 Mbps"
     },
     {
       "protocol": "sstp",
-      "host": "vpn215888696.opengw.net",
-      "port": 1342,
-      "countryCode": "JP",
-      "countryName": "Japan",
-      "lineQuality": "745.37 Mbps"
-    },
-    {
-      "protocol": "softether",
-      "host": "vpn215888696.opengw.net",
-      "port": 1342,
-      "udpPort": 1434,
-      "countryCode": "JP",
-      "countryName": "Japan",
-      "lineQuality": "745.37 Mbps"
-    },
-    {
-      "protocol": "sstp",
-      "host": "vpn566424556.opengw.net",
-      "port": 995,
-      "countryCode": "KR",
-      "countryName": "Korea Republic of",
-      "lineQuality": "130.40 Mbps"
-    },
-    {
-      "protocol": "softether",
-      "host": "vpn566424556.opengw.net",
-      "port": 995,
-      "udpPort": 1195,
-      "countryCode": "KR",
-      "countryName": "Korea Republic of",
-      "lineQuality": "130.40 Mbps"
-    },
-    {
-      "protocol": "sstp",
-      "host": "vpn306037816.opengw.net",
-      "port": 1724,
-      "countryCode": "JP",
-      "countryName": "Japan",
-      "lineQuality": "496.81 Mbps"
-    },
-    {
-      "protocol": "softether",
-      "host": "vpn306037816.opengw.net",
-      "port": 1724,
-      "udpPort": 1588,
-      "countryCode": "JP",
-      "countryName": "Japan",
-      "lineQuality": "496.81 Mbps"
-    },
-    {
-      "protocol": "sstp",
-      "host": "vpn768864831.opengw.net",
-      "port": 1762,
-      "countryCode": "KR",
-      "countryName": "Korea Republic of",
-      "lineQuality": "209.32 Mbps"
-    },
-    {
-      "protocol": "softether",
-      "host": "vpn768864831.opengw.net",
-      "port": 1762,
-      "udpPort": 1381,
-      "countryCode": "KR",
-      "countryName": "Korea Republic of",
-      "lineQuality": "209.32 Mbps"
-    },
-    {
-      "protocol": "sstp",
-      "host": "vpn558394413.opengw.net",
-      "port": 1912,
-      "countryCode": "JP",
-      "countryName": "Japan",
-      "lineQuality": "132.11 Mbps"
-    },
-    {
-      "protocol": "softether",
-      "host": "vpn558394413.opengw.net",
-      "port": 1912,
-      "udpPort": 1851,
-      "countryCode": "JP",
-      "countryName": "Japan",
-      "lineQuality": "132.11 Mbps"
-    },
-    {
-      "protocol": "sstp",
-      "host": "vpn501803801.opengw.net",
-      "port": 1577,
-      "countryCode": "RU",
-      "countryName": "Russian Federation",
-      "lineQuality": "651.24 Mbps"
-    },
-    {
-      "protocol": "softether",
-      "host": "vpn501803801.opengw.net",
-      "port": 1577,
-      "udpPort": 1768,
-      "countryCode": "RU",
-      "countryName": "Russian Federation",
-      "lineQuality": "651.24 Mbps"
-    },
-    {
-      "protocol": "sstp",
-      "host": "vpn459629870.opengw.net",
-      "port": 1289,
-      "countryCode": "KR",
-      "countryName": "Korea Republic of",
-      "lineQuality": "231.28 Mbps"
-    },
-    {
-      "protocol": "softether",
-      "host": "vpn459629870.opengw.net",
-      "port": 1289,
-      "udpPort": 1286,
-      "countryCode": "KR",
-      "countryName": "Korea Republic of",
-      "lineQuality": "231.28 Mbps"
-    },
-    {
-      "protocol": "sstp",
-      "host": "vpn174378855.opengw.net",
-      "port": 995,
-      "countryCode": "KR",
-      "countryName": "Korea Republic of",
-      "lineQuality": "561.85 Mbps"
-    },
-    {
-      "protocol": "softether",
-      "host": "vpn174378855.opengw.net",
-      "port": 995,
-      "udpPort": 1195,
-      "countryCode": "KR",
-      "countryName": "Korea Republic of",
-      "lineQuality": "561.85 Mbps"
-    },
-    {
-      "protocol": "sstp",
-      "host": "vpn527958179.opengw.net",
-      "port": 1943,
-      "countryCode": "JP",
-      "countryName": "Japan",
-      "lineQuality": "50.09 Mbps"
-    },
-    {
-      "protocol": "softether",
-      "host": "vpn527958179.opengw.net",
-      "port": 1943,
-      "udpPort": 1736,
-      "countryCode": "JP",
-      "countryName": "Japan",
-      "lineQuality": "50.09 Mbps"
-    },
-    {
-      "protocol": "sstp",
-      "host": "vpn295755714.opengw.net",
-      "port": 1224,
-      "countryCode": "JP",
-      "countryName": "Japan",
-      "lineQuality": "91.71 Mbps"
-    },
-    {
-      "protocol": "softether",
-      "host": "vpn295755714.opengw.net",
-      "port": 1224,
-      "udpPort": 1733,
-      "countryCode": "JP",
-      "countryName": "Japan",
-      "lineQuality": "91.71 Mbps"
-    },
-    {
-      "protocol": "sstp",
-      "host": "vpn243164473.opengw.net",
-      "port": 1349,
-      "countryCode": "US",
-      "countryName": "United States",
-      "lineQuality": "0.00 Mbps"
-    },
-    {
-      "protocol": "softether",
-      "host": "vpn243164473.opengw.net",
-      "port": 1349,
-      "udpPort": 1977,
-      "countryCode": "US",
-      "countryName": "United States",
-      "lineQuality": "0.00 Mbps"
-    },
-    {
-      "protocol": "sstp",
-      "host": "vpn154891725.opengw.net",
-      "port": 1873,
-      "countryCode": "TH",
-      "countryName": "Thailand",
-      "lineQuality": "146.74 Mbps"
-    },
-    {
-      "protocol": "softether",
-      "host": "vpn154891725.opengw.net",
-      "port": 1873,
-      "udpPort": 1256,
-      "countryCode": "TH",
-      "countryName": "Thailand",
-      "lineQuality": "146.74 Mbps"
-    },
-    {
-      "protocol": "sstp",
-      "host": "vpn141040696.opengw.net",
-      "port": 1408,
-      "countryCode": "JP",
-      "countryName": "Japan",
-      "lineQuality": "552.25 Mbps"
-    },
-    {
-      "protocol": "softether",
-      "host": "vpn141040696.opengw.net",
-      "port": 1408,
-      "udpPort": 1392,
-      "countryCode": "JP",
-      "countryName": "Japan",
-      "lineQuality": "552.25 Mbps"
-    },
-    {
-      "protocol": "sstp",
-      "host": "vpn834391119.opengw.net",
-      "port": 1917,
-      "countryCode": "JP",
-      "countryName": "Japan",
-      "lineQuality": "179.39 Mbps"
-    },
-    {
-      "protocol": "softether",
-      "host": "vpn834391119.opengw.net",
-      "port": 1917,
-      "udpPort": 1727,
-      "countryCode": "JP",
-      "countryName": "Japan",
-      "lineQuality": "179.39 Mbps"
-    },
-    {
-      "protocol": "sstp",
-      "host": "vpn397486296.opengw.net",
-      "port": 1528,
-      "countryCode": "JP",
-      "countryName": "Japan",
-      "lineQuality": "692.88 Mbps"
-    },
-    {
-      "protocol": "softether",
-      "host": "vpn397486296.opengw.net",
-      "port": 1528,
-      "udpPort": 1382,
-      "countryCode": "JP",
-      "countryName": "Japan",
-      "lineQuality": "692.88 Mbps"
-    },
-    {
-      "protocol": "sstp",
-      "host": "vpn886191021.opengw.net",
-      "port": 1814,
-      "countryCode": "KR",
-      "countryName": "Korea Republic of",
-      "lineQuality": "54.53 Mbps"
-    },
-    {
-      "protocol": "softether",
-      "host": "vpn886191021.opengw.net",
-      "port": 1814,
-      "udpPort": 1438,
-      "countryCode": "KR",
-      "countryName": "Korea Republic of",
-      "lineQuality": "54.53 Mbps"
-    },
-    {
-      "protocol": "sstp",
-      "host": "vpn321198608.opengw.net",
-      "port": 995,
-      "countryCode": "KR",
-      "countryName": "Korea Republic of",
-      "lineQuality": "72.03 Mbps"
-    },
-    {
-      "protocol": "softether",
-      "host": "vpn321198608.opengw.net",
-      "port": 995,
-      "udpPort": 1195,
-      "countryCode": "KR",
-      "countryName": "Korea Republic of",
-      "lineQuality": "72.03 Mbps"
-    },
-    {
-      "protocol": "sstp",
-      "host": "vpn875529462.opengw.net",
-      "port": 1379,
-      "countryCode": "JP",
-      "countryName": "Japan",
-      "lineQuality": "590.07 Mbps"
-    },
-    {
-      "protocol": "softether",
-      "host": "vpn875529462.opengw.net",
-      "port": 1379,
-      "udpPort": 1734,
-      "countryCode": "JP",
-      "countryName": "Japan",
-      "lineQuality": "590.07 Mbps"
-    },
-    {
-      "protocol": "sstp",
-      "host": "vpn683539447.opengw.net",
-      "port": 1549,
-      "countryCode": "JP",
-      "countryName": "Japan",
-      "lineQuality": "86.74 Mbps"
-    },
-    {
-      "protocol": "softether",
-      "host": "vpn683539447.opengw.net",
-      "port": 1549,
-      "udpPort": 1708,
-      "countryCode": "JP",
-      "countryName": "Japan",
-      "lineQuality": "86.74 Mbps"
-    },
-    {
-      "protocol": "sstp",
-      "host": "vpn791611971.opengw.net",
-      "port": 995,
-      "countryCode": "KR",
-      "countryName": "Korea Republic of",
-      "lineQuality": "37.43 Mbps"
-    },
-    {
-      "protocol": "softether",
-      "host": "vpn791611971.opengw.net",
-      "port": 995,
-      "udpPort": 1195,
-      "countryCode": "KR",
-      "countryName": "Korea Republic of",
-      "lineQuality": "37.43 Mbps"
-    },
-    {
-      "protocol": "sstp",
-      "host": "vpn736504438.opengw.net",
-      "port": 1834,
-      "countryCode": "JP",
-      "countryName": "Japan",
-      "lineQuality": "437.82 Mbps"
-    },
-    {
-      "protocol": "softether",
-      "host": "vpn736504438.opengw.net",
-      "port": 1834,
-      "udpPort": 1529,
-      "countryCode": "JP",
-      "countryName": "Japan",
-      "lineQuality": "437.82 Mbps"
-    },
-    {
-      "protocol": "sstp",
-      "host": "vpn769612867.opengw.net",
-      "port": 995,
-      "countryCode": "KR",
-      "countryName": "Korea Republic of",
-      "lineQuality": "96.15 Mbps"
-    },
-    {
-      "protocol": "softether",
-      "host": "vpn769612867.opengw.net",
-      "port": 995,
-      "udpPort": 1195,
-      "countryCode": "KR",
-      "countryName": "Korea Republic of",
-      "lineQuality": "96.15 Mbps"
-    },
-    {
-      "protocol": "sstp",
-      "host": "vpn106236784.opengw.net",
-      "port": 1475,
-      "countryCode": "JP",
-      "countryName": "Japan",
-      "lineQuality": "853.54 Mbps"
-    },
-    {
-      "protocol": "softether",
-      "host": "vpn106236784.opengw.net",
-      "port": 1475,
-      "udpPort": 1195,
-      "countryCode": "JP",
-      "countryName": "Japan",
-      "lineQuality": "853.54 Mbps"
-    },
-    {
-      "protocol": "sstp",
-      "host": "vpn811725168.opengw.net",
-      "port": 1551,
-      "countryCode": "JP",
-      "countryName": "Japan",
-      "lineQuality": "779.51 Mbps"
-    },
-    {
-      "protocol": "softether",
-      "host": "vpn811725168.opengw.net",
-      "port": 1551,
-      "udpPort": 1217,
-      "countryCode": "JP",
-      "countryName": "Japan",
-      "lineQuality": "779.51 Mbps"
-    },
-    {
-      "protocol": "sstp",
-      "host": "vpn983286581.opengw.net",
-      "port": 1662,
-      "countryCode": "JP",
-      "countryName": "Japan",
-      "lineQuality": "309.00 Mbps"
-    },
-    {
-      "protocol": "softether",
-      "host": "vpn983286581.opengw.net",
-      "port": 1662,
-      "udpPort": 1245,
-      "countryCode": "JP",
-      "countryName": "Japan",
-      "lineQuality": "309.00 Mbps"
-    },
-    {
-      "protocol": "sstp",
-      "host": "vpn765536599.opengw.net",
-      "port": 1797,
-      "countryCode": "JP",
-      "countryName": "Japan",
-      "lineQuality": "400.04 Mbps"
-    },
-    {
-      "protocol": "softether",
-      "host": "vpn765536599.opengw.net",
-      "port": 1797,
-      "countryCode": "JP",
-      "countryName": "Japan",
-      "lineQuality": "400.04 Mbps"
-    },
-    {
-      "protocol": "sstp",
-      "host": "vpn401180266.opengw.net",
-      "port": 1507,
-      "countryCode": "JP",
-      "countryName": "Japan",
-      "lineQuality": "88.47 Mbps"
-    },
-    {
-      "protocol": "softether",
-      "host": "vpn401180266.opengw.net",
-      "port": 1507,
-      "udpPort": 1664,
-      "countryCode": "JP",
-      "countryName": "Japan",
-      "lineQuality": "88.47 Mbps"
-    },
-    {
-      "protocol": "sstp",
-      "host": "vpn339932055.opengw.net",
-      "port": 1451,
-      "countryCode": "JP",
-      "countryName": "Japan",
-      "lineQuality": "673.72 Mbps"
-    },
-    {
-      "protocol": "softether",
-      "host": "vpn339932055.opengw.net",
-      "port": 1451,
-      "udpPort": 1638,
-      "countryCode": "JP",
-      "countryName": "Japan",
-      "lineQuality": "673.72 Mbps"
-    },
-    {
-      "protocol": "sstp",
-      "host": "vpn530669447.opengw.net",
-      "port": 9008,
-      "countryCode": "JP",
-      "countryName": "Japan",
-      "lineQuality": "347.36 Mbps"
-    },
-    {
-      "protocol": "softether",
-      "host": "vpn530669447.opengw.net",
-      "port": 9008,
-      "countryCode": "JP",
-      "countryName": "Japan",
-      "lineQuality": "347.36 Mbps"
-    },
-    {
-      "protocol": "sstp",
-      "host": "vpn841630221.opengw.net",
-      "port": 1622,
-      "countryCode": "RU",
-      "countryName": "Russian Federation",
-      "lineQuality": "210.01 Mbps"
-    },
-    {
-      "protocol": "softether",
-      "host": "vpn841630221.opengw.net",
-      "port": 1622,
-      "udpPort": 1634,
-      "countryCode": "RU",
-      "countryName": "Russian Federation",
-      "lineQuality": "210.01 Mbps"
-    },
-    {
-      "protocol": "sstp",
-      "host": "vpn610588987.opengw.net",
-      "port": 1253,
-      "countryCode": "ES",
-      "countryName": "Spain",
-      "lineQuality": "132.62 Mbps"
-    },
-    {
-      "protocol": "softether",
-      "host": "vpn610588987.opengw.net",
-      "port": 1253,
-      "udpPort": 1239,
-      "countryCode": "ES",
-      "countryName": "Spain",
-      "lineQuality": "132.62 Mbps"
-    },
-    {
-      "protocol": "sstp",
-      "host": "vpn934535809.opengw.net",
-      "port": 1751,
-      "countryCode": "RU",
-      "countryName": "Russian Federation",
-      "lineQuality": "344.17 Mbps"
-    },
-    {
-      "protocol": "softether",
-      "host": "vpn934535809.opengw.net",
-      "port": 1751,
-      "udpPort": 1286,
-      "countryCode": "RU",
-      "countryName": "Russian Federation",
-      "lineQuality": "344.17 Mbps"
-    },
-    {
-      "protocol": "sstp",
-      "host": "vpn498800789.opengw.net",
-      "port": 995,
-      "countryCode": "KR",
-      "countryName": "Korea Republic of",
-      "lineQuality": "425.79 Mbps"
-    },
-    {
-      "protocol": "softether",
-      "host": "vpn498800789.opengw.net",
-      "port": 995,
-      "udpPort": 1195,
-      "countryCode": "KR",
-      "countryName": "Korea Republic of",
-      "lineQuality": "425.79 Mbps"
-    },
-    {
-      "protocol": "sstp",
-      "host": "vpn667746306.opengw.net",
-      "port": 995,
-      "countryCode": "TW",
-      "countryName": "Taiwan",
-      "lineQuality": "385.98 Mbps"
-    },
-    {
-      "protocol": "softether",
-      "host": "vpn667746306.opengw.net",
-      "port": 995,
-      "udpPort": 1195,
-      "countryCode": "TW",
-      "countryName": "Taiwan",
-      "lineQuality": "385.98 Mbps"
-    },
-    {
-      "protocol": "sstp",
-      "host": "vpn221534934.opengw.net",
-      "port": 1251,
-      "countryCode": "JP",
-      "countryName": "Japan",
-      "lineQuality": "264.61 Mbps"
-    },
-    {
-      "protocol": "softether",
-      "host": "vpn221534934.opengw.net",
-      "port": 1251,
-      "udpPort": 1255,
-      "countryCode": "JP",
-      "countryName": "Japan",
-      "lineQuality": "264.61 Mbps"
-    },
-    {
-      "protocol": "sstp",
-      "host": "vpn517387506.opengw.net",
-      "port": 995,
-      "countryCode": "KR",
-      "countryName": "Korea Republic of",
-      "lineQuality": "72.75 Mbps"
-    },
-    {
-      "protocol": "softether",
-      "host": "vpn517387506.opengw.net",
-      "port": 995,
-      "udpPort": 1195,
-      "countryCode": "KR",
-      "countryName": "Korea Republic of",
-      "lineQuality": "72.75 Mbps"
-    },
-    {
-      "protocol": "sstp",
-      "host": "vpn433540982.opengw.net",
-      "port": 1580,
-      "countryCode": "KR",
-      "countryName": "Korea Republic of",
-      "lineQuality": "464.17 Mbps"
-    },
-    {
-      "protocol": "softether",
-      "host": "vpn433540982.opengw.net",
-      "port": 1580,
-      "udpPort": 1834,
-      "countryCode": "KR",
-      "countryName": "Korea Republic of",
-      "lineQuality": "464.17 Mbps"
-    },
-    {
-      "protocol": "sstp",
-      "host": "vpn367256539.opengw.net",
-      "port": 995,
-      "countryCode": "KR",
-      "countryName": "Korea Republic of",
-      "lineQuality": "30.65 Mbps"
-    },
-    {
-      "protocol": "softether",
-      "host": "vpn367256539.opengw.net",
-      "port": 995,
-      "udpPort": 1195,
-      "countryCode": "KR",
-      "countryName": "Korea Republic of",
-      "lineQuality": "30.65 Mbps"
-    },
-    {
-      "protocol": "sstp",
-      "host": "vpn851947841.opengw.net",
-      "port": 995,
-      "countryCode": "KR",
-      "countryName": "Korea Republic of",
-      "lineQuality": "97.01 Mbps"
-    },
-    {
-      "protocol": "softether",
-      "host": "vpn851947841.opengw.net",
-      "port": 995,
-      "udpPort": 1195,
-      "countryCode": "KR",
-      "countryName": "Korea Republic of",
-      "lineQuality": "97.01 Mbps"
-    },
-    {
-      "protocol": "sstp",
-      "host": "vpn141614336.opengw.net",
-      "port": 1428,
-      "countryCode": "RU",
-      "countryName": "Russian Federation",
-      "lineQuality": "375.42 Mbps"
-    },
-    {
-      "protocol": "softether",
-      "host": "vpn141614336.opengw.net",
-      "port": 1428,
-      "udpPort": 1279,
-      "countryCode": "RU",
-      "countryName": "Russian Federation",
-      "lineQuality": "375.42 Mbps"
-    },
-    {
-      "protocol": "sstp",
-      "host": "vpn670541790.opengw.net",
-      "port": 995,
-      "countryCode": "KR",
-      "countryName": "Korea Republic of",
-      "lineQuality": "123.99 Mbps"
-    },
-    {
-      "protocol": "softether",
-      "host": "vpn670541790.opengw.net",
-      "port": 995,
-      "udpPort": 1195,
-      "countryCode": "KR",
-      "countryName": "Korea Republic of",
-      "lineQuality": "123.99 Mbps"
-    },
-    {
-      "protocol": "sstp",
-      "host": "vpn186778836.opengw.net",
-      "port": 1702,
-      "countryCode": "KR",
-      "countryName": "Korea Republic of",
-      "lineQuality": "103.69 Mbps"
-    },
-    {
-      "protocol": "softether",
-      "host": "vpn186778836.opengw.net",
-      "port": 1702,
-      "udpPort": 1933,
-      "countryCode": "KR",
-      "countryName": "Korea Republic of",
-      "lineQuality": "103.69 Mbps"
-    },
-    {
-      "protocol": "sstp",
-      "host": "vpn209052080.opengw.net",
-      "port": 1576,
-      "countryCode": "VN",
-      "countryName": "Viet Nam",
-      "lineQuality": "191.44 Mbps"
-    },
-    {
-      "protocol": "softether",
-      "host": "vpn209052080.opengw.net",
-      "port": 1576,
-      "udpPort": 1195,
-      "countryCode": "VN",
-      "countryName": "Viet Nam",
-      "lineQuality": "191.44 Mbps"
-    },
-    {
-      "protocol": "sstp",
-      "host": "vpn842469173.opengw.net",
-      "port": 1541,
-      "countryCode": "KR",
-      "countryName": "Korea Republic of",
-      "lineQuality": "746.25 Mbps"
-    },
-    {
-      "protocol": "softether",
-      "host": "vpn842469173.opengw.net",
-      "port": 1541,
-      "udpPort": 1625,
-      "countryCode": "KR",
-      "countryName": "Korea Republic of",
-      "lineQuality": "746.25 Mbps"
-    },
-    {
-      "protocol": "sstp",
-      "host": "vpn574975311.opengw.net",
-      "port": 995,
-      "countryCode": "KR",
-      "countryName": "Korea Republic of",
-      "lineQuality": "88.04 Mbps"
-    },
-    {
-      "protocol": "softether",
-      "host": "vpn574975311.opengw.net",
-      "port": 995,
-      "udpPort": 1195,
-      "countryCode": "KR",
-      "countryName": "Korea Republic of",
-      "lineQuality": "88.04 Mbps"
-    },
-    {
-      "protocol": "sstp",
-      "host": "vpn978234813.opengw.net",
-      "port": 995,
-      "countryCode": "KR",
-      "countryName": "Korea Republic of",
-      "lineQuality": "89.01 Mbps"
-    },
-    {
-      "protocol": "softether",
-      "host": "vpn978234813.opengw.net",
-      "port": 995,
-      "udpPort": 1195,
-      "countryCode": "KR",
-      "countryName": "Korea Republic of",
-      "lineQuality": "89.01 Mbps"
-    },
-    {
-      "protocol": "sstp",
-      "host": "vpn101977003.opengw.net",
-      "port": 1848,
-      "countryCode": "KR",
-      "countryName": "Korea Republic of",
-      "lineQuality": "285.42 Mbps"
-    },
-    {
-      "protocol": "softether",
-      "host": "vpn101977003.opengw.net",
-      "port": 1848,
-      "udpPort": 1947,
-      "countryCode": "KR",
-      "countryName": "Korea Republic of",
-      "lineQuality": "285.42 Mbps"
-    },
-    {
-      "protocol": "sstp",
-      "host": "vpn309240574.opengw.net",
-      "port": 1485,
-      "countryCode": "US",
-      "countryName": "United States",
-      "lineQuality": "240.26 Mbps"
-    },
-    {
-      "protocol": "softether",
-      "host": "vpn309240574.opengw.net",
-      "port": 1485,
-      "udpPort": 1342,
-      "countryCode": "US",
-      "countryName": "United States",
-      "lineQuality": "240.26 Mbps"
-    },
-    {
-      "protocol": "sstp",
-      "host": "vpn713075533.opengw.net",
-      "port": 1518,
-      "countryCode": "KR",
-      "countryName": "Korea Republic of",
-      "lineQuality": "369.89 Mbps"
-    },
-    {
-      "protocol": "softether",
-      "host": "vpn713075533.opengw.net",
-      "port": 1518,
-      "udpPort": 1834,
-      "countryCode": "KR",
-      "countryName": "Korea Republic of",
-      "lineQuality": "369.89 Mbps"
-    },
-    {
-      "protocol": "sstp",
-      "host": "vpn486068759.opengw.net",
-      "port": 995,
-      "countryCode": "KR",
-      "countryName": "Korea Republic of",
-      "lineQuality": "762.70 Mbps"
-    },
-    {
-      "protocol": "softether",
-      "host": "vpn486068759.opengw.net",
-      "port": 995,
-      "udpPort": 1195,
-      "countryCode": "KR",
-      "countryName": "Korea Republic of",
-      "lineQuality": "762.70 Mbps"
-    },
-    {
-      "protocol": "sstp",
-      "host": "vpn818624077.opengw.net",
-      "port": 1201,
-      "countryCode": "JP",
-      "countryName": "Japan",
-      "lineQuality": "241.42 Mbps"
-    },
-    {
-      "protocol": "softether",
-      "host": "vpn818624077.opengw.net",
-      "port": 1201,
-      "countryCode": "JP",
-      "countryName": "Japan",
-      "lineQuality": "241.42 Mbps"
-    },
-    {
-      "protocol": "sstp",
-      "host": "vpn468752586.opengw.net",
-      "port": 995,
-      "countryCode": "KR",
-      "countryName": "Korea Republic of",
-      "lineQuality": "400.29 Mbps"
-    },
-    {
-      "protocol": "softether",
-      "host": "vpn468752586.opengw.net",
-      "port": 995,
-      "udpPort": 1195,
-      "countryCode": "KR",
-      "countryName": "Korea Republic of",
-      "lineQuality": "400.29 Mbps"
-    },
-    {
-      "protocol": "sstp",
-      "host": "vpn945473164.opengw.net",
-      "port": 1415,
-      "countryCode": "RU",
-      "countryName": "Russian Federation",
-      "lineQuality": "65.42 Mbps"
-    },
-    {
-      "protocol": "softether",
-      "host": "vpn945473164.opengw.net",
-      "port": 1415,
-      "udpPort": 1265,
-      "countryCode": "RU",
-      "countryName": "Russian Federation",
-      "lineQuality": "65.42 Mbps"
-    },
-    {
-      "protocol": "sstp",
-      "host": "vpn905893524.opengw.net",
-      "port": 1740,
-      "countryCode": "RU",
-      "countryName": "Russian Federation",
-      "lineQuality": "330.31 Mbps"
-    },
-    {
-      "protocol": "softether",
-      "host": "vpn905893524.opengw.net",
-      "port": 1740,
-      "udpPort": 1461,
-      "countryCode": "RU",
-      "countryName": "Russian Federation",
-      "lineQuality": "330.31 Mbps"
-    },
-    {
-      "protocol": "sstp",
-      "host": "vpn816041353.opengw.net",
-      "port": 1856,
-      "countryCode": "RU",
-      "countryName": "Russian Federation",
-      "lineQuality": "107.49 Mbps"
-    },
-    {
-      "protocol": "softether",
-      "host": "vpn816041353.opengw.net",
-      "port": 1856,
-      "udpPort": 1672,
-      "countryCode": "RU",
-      "countryName": "Russian Federation",
-      "lineQuality": "107.49 Mbps"
-    },
-    {
-      "protocol": "sstp",
-      "host": "vpn959019805.opengw.net",
-      "port": 1759,
-      "countryCode": "KR",
-      "countryName": "Korea Republic of",
-      "lineQuality": "93.00 Mbps"
-    },
-    {
-      "protocol": "softether",
-      "host": "vpn959019805.opengw.net",
-      "port": 1759,
-      "udpPort": 1715,
-      "countryCode": "KR",
-      "countryName": "Korea Republic of",
-      "lineQuality": "93.00 Mbps"
-    },
-    {
-      "protocol": "sstp",
-      "host": "vpn538168028.opengw.net",
+      "host": "public-vpn-187.opengw.net",
       "port": 443,
       "countryCode": "JP",
       "countryName": "Japan",
-      "lineQuality": "5.58 Mbps"
+      "lineQuality": "506.93 Mbps"
     },
     {
       "protocol": "softether",
-      "host": "vpn538168028.opengw.net",
+      "host": "public-vpn-187.opengw.net",
+      "port": 443,
+      "countryCode": "JP",
+      "countryName": "Japan",
+      "lineQuality": "506.93 Mbps"
+    },
+    {
+      "protocol": "sstp",
+      "host": "public-vpn-72.opengw.net",
+      "port": 443,
+      "countryCode": "JP",
+      "countryName": "Japan",
+      "lineQuality": "278.25 Mbps"
+    },
+    {
+      "protocol": "softether",
+      "host": "public-vpn-72.opengw.net",
+      "port": 443,
+      "countryCode": "JP",
+      "countryName": "Japan",
+      "lineQuality": "278.25 Mbps"
+    },
+    {
+      "protocol": "sstp",
+      "host": "public-vpn-258.opengw.net",
+      "port": 443,
+      "countryCode": "JP",
+      "countryName": "Japan",
+      "lineQuality": "268.68 Mbps"
+    },
+    {
+      "protocol": "softether",
+      "host": "public-vpn-258.opengw.net",
+      "port": 443,
+      "countryCode": "JP",
+      "countryName": "Japan",
+      "lineQuality": "268.68 Mbps"
+    },
+    {
+      "protocol": "sstp",
+      "host": "public-vpn-139.opengw.net",
+      "port": 443,
+      "countryCode": "JP",
+      "countryName": "Japan",
+      "lineQuality": "209.00 Mbps"
+    },
+    {
+      "protocol": "softether",
+      "host": "public-vpn-139.opengw.net",
+      "port": 443,
+      "countryCode": "JP",
+      "countryName": "Japan",
+      "lineQuality": "209.00 Mbps"
+    },
+    {
+      "protocol": "sstp",
+      "host": "public-vpn-241.opengw.net",
+      "port": 443,
+      "countryCode": "JP",
+      "countryName": "Japan",
+      "lineQuality": "476.81 Mbps"
+    },
+    {
+      "protocol": "softether",
+      "host": "public-vpn-241.opengw.net",
+      "port": 443,
+      "countryCode": "JP",
+      "countryName": "Japan",
+      "lineQuality": "476.81 Mbps"
+    },
+    {
+      "protocol": "sstp",
+      "host": "public-vpn-161.opengw.net",
+      "port": 443,
+      "countryCode": "JP",
+      "countryName": "Japan",
+      "lineQuality": "248.03 Mbps"
+    },
+    {
+      "protocol": "softether",
+      "host": "public-vpn-161.opengw.net",
+      "port": 443,
+      "udpPort": 1195,
+      "countryCode": "JP",
+      "countryName": "Japan",
+      "lineQuality": "248.03 Mbps"
+    },
+    {
+      "protocol": "sstp",
+      "host": "public-vpn-40.opengw.net",
+      "port": 443,
+      "countryCode": "JP",
+      "countryName": "Japan",
+      "lineQuality": "439.68 Mbps"
+    },
+    {
+      "protocol": "softether",
+      "host": "public-vpn-40.opengw.net",
+      "port": 443,
+      "countryCode": "JP",
+      "countryName": "Japan",
+      "lineQuality": "439.68 Mbps"
+    },
+    {
+      "protocol": "sstp",
+      "host": "vpn718892088.opengw.net",
+      "port": 1590,
+      "countryCode": "US",
+      "countryName": "United States",
+      "lineQuality": "235.13 Mbps"
+    },
+    {
+      "protocol": "softether",
+      "host": "vpn718892088.opengw.net",
+      "port": 1590,
+      "udpPort": 1308,
+      "countryCode": "US",
+      "countryName": "United States",
+      "lineQuality": "235.13 Mbps"
+    },
+    {
+      "protocol": "sstp",
+      "host": "public-vpn-163.opengw.net",
+      "port": 443,
+      "countryCode": "JP",
+      "countryName": "Japan",
+      "lineQuality": "243.03 Mbps"
+    },
+    {
+      "protocol": "softether",
+      "host": "public-vpn-163.opengw.net",
+      "port": 443,
+      "countryCode": "JP",
+      "countryName": "Japan",
+      "lineQuality": "243.03 Mbps"
+    },
+    {
+      "protocol": "sstp",
+      "host": "public-vpn-146.opengw.net",
+      "port": 443,
+      "countryCode": "JP",
+      "countryName": "Japan",
+      "lineQuality": "305.64 Mbps"
+    },
+    {
+      "protocol": "softether",
+      "host": "public-vpn-146.opengw.net",
+      "port": 443,
+      "countryCode": "JP",
+      "countryName": "Japan",
+      "lineQuality": "305.64 Mbps"
+    },
+    {
+      "protocol": "sstp",
+      "host": "public-vpn-55.opengw.net",
+      "port": 443,
+      "countryCode": "JP",
+      "countryName": "Japan",
+      "lineQuality": "276.46 Mbps"
+    },
+    {
+      "protocol": "softether",
+      "host": "public-vpn-55.opengw.net",
+      "port": 443,
+      "udpPort": 1195,
+      "countryCode": "JP",
+      "countryName": "Japan",
+      "lineQuality": "276.46 Mbps"
+    },
+    {
+      "protocol": "sstp",
+      "host": "public-vpn-78.opengw.net",
+      "port": 443,
+      "countryCode": "JP",
+      "countryName": "Japan",
+      "lineQuality": "435.06 Mbps"
+    },
+    {
+      "protocol": "softether",
+      "host": "public-vpn-78.opengw.net",
+      "port": 443,
+      "countryCode": "JP",
+      "countryName": "Japan",
+      "lineQuality": "435.06 Mbps"
+    },
+    {
+      "protocol": "sstp",
+      "host": "public-vpn-215.opengw.net",
+      "port": 443,
+      "countryCode": "JP",
+      "countryName": "Japan",
+      "lineQuality": "224.95 Mbps"
+    },
+    {
+      "protocol": "softether",
+      "host": "public-vpn-215.opengw.net",
+      "port": 443,
+      "countryCode": "JP",
+      "countryName": "Japan",
+      "lineQuality": "224.95 Mbps"
+    },
+    {
+      "protocol": "sstp",
+      "host": "public-vpn-145.opengw.net",
+      "port": 443,
+      "countryCode": "JP",
+      "countryName": "Japan",
+      "lineQuality": "570.97 Mbps"
+    },
+    {
+      "protocol": "softether",
+      "host": "public-vpn-145.opengw.net",
+      "port": 443,
+      "countryCode": "JP",
+      "countryName": "Japan",
+      "lineQuality": "570.97 Mbps"
+    },
+    {
+      "protocol": "sstp",
+      "host": "public-vpn-205.opengw.net",
+      "port": 443,
+      "countryCode": "JP",
+      "countryName": "Japan",
+      "lineQuality": "283.08 Mbps"
+    },
+    {
+      "protocol": "softether",
+      "host": "public-vpn-205.opengw.net",
+      "port": 443,
+      "countryCode": "JP",
+      "countryName": "Japan",
+      "lineQuality": "283.08 Mbps"
+    },
+    {
+      "protocol": "sstp",
+      "host": "vpn326464611.opengw.net",
+      "port": 995,
+      "countryCode": "KR",
+      "countryName": "Korea Republic of",
+      "lineQuality": "78.68 Mbps"
+    },
+    {
+      "protocol": "softether",
+      "host": "vpn326464611.opengw.net",
+      "port": 995,
+      "udpPort": 1195,
+      "countryCode": "KR",
+      "countryName": "Korea Republic of",
+      "lineQuality": "78.68 Mbps"
+    },
+    {
+      "protocol": "sstp",
+      "host": "laud.opengw.net",
+      "port": 443,
+      "countryCode": "JP",
+      "countryName": "Japan",
+      "lineQuality": "445.60 Mbps"
+    },
+    {
+      "protocol": "softether",
+      "host": "laud.opengw.net",
       "port": 443,
       "udpPort": 1194,
       "countryCode": "JP",
       "countryName": "Japan",
-      "lineQuality": "5.58 Mbps"
+      "lineQuality": "445.60 Mbps"
+    },
+    {
+      "protocol": "sstp",
+      "host": "vpn105765100.opengw.net",
+      "port": 1471,
+      "countryCode": "KR",
+      "countryName": "Korea Republic of",
+      "lineQuality": "75.62 Mbps"
+    },
+    {
+      "protocol": "softether",
+      "host": "vpn105765100.opengw.net",
+      "port": 1471,
+      "udpPort": 1307,
+      "countryCode": "KR",
+      "countryName": "Korea Republic of",
+      "lineQuality": "75.62 Mbps"
+    },
+    {
+      "protocol": "sstp",
+      "host": "vpn459624604.opengw.net",
+      "port": 995,
+      "countryCode": "KR",
+      "countryName": "Korea Republic of",
+      "lineQuality": "23.87 Mbps"
+    },
+    {
+      "protocol": "softether",
+      "host": "vpn459624604.opengw.net",
+      "port": 995,
+      "udpPort": 1195,
+      "countryCode": "KR",
+      "countryName": "Korea Republic of",
+      "lineQuality": "23.87 Mbps"
+    },
+    {
+      "protocol": "sstp",
+      "host": "public-vpn-238.opengw.net",
+      "port": 443,
+      "countryCode": "JP",
+      "countryName": "Japan",
+      "lineQuality": "319.99 Mbps"
+    },
+    {
+      "protocol": "softether",
+      "host": "public-vpn-238.opengw.net",
+      "port": 443,
+      "udpPort": 1195,
+      "countryCode": "JP",
+      "countryName": "Japan",
+      "lineQuality": "319.99 Mbps"
+    },
+    {
+      "protocol": "sstp",
+      "host": "public-vpn-155.opengw.net",
+      "port": 443,
+      "countryCode": "JP",
+      "countryName": "Japan",
+      "lineQuality": "281.40 Mbps"
+    },
+    {
+      "protocol": "softether",
+      "host": "public-vpn-155.opengw.net",
+      "port": 443,
+      "countryCode": "JP",
+      "countryName": "Japan",
+      "lineQuality": "281.40 Mbps"
+    },
+    {
+      "protocol": "sstp",
+      "host": "vpn819358376.opengw.net",
+      "port": 1298,
+      "countryCode": "KR",
+      "countryName": "Korea Republic of",
+      "lineQuality": "422.71 Mbps"
+    },
+    {
+      "protocol": "softether",
+      "host": "vpn819358376.opengw.net",
+      "port": 1298,
+      "udpPort": 1816,
+      "countryCode": "KR",
+      "countryName": "Korea Republic of",
+      "lineQuality": "422.71 Mbps"
+    },
+    {
+      "protocol": "sstp",
+      "host": "vpn887613862.opengw.net",
+      "port": 1524,
+      "countryCode": "KR",
+      "countryName": "Korea Republic of",
+      "lineQuality": "41.45 Mbps"
+    },
+    {
+      "protocol": "softether",
+      "host": "vpn887613862.opengw.net",
+      "port": 1524,
+      "udpPort": 1859,
+      "countryCode": "KR",
+      "countryName": "Korea Republic of",
+      "lineQuality": "41.45 Mbps"
+    },
+    {
+      "protocol": "sstp",
+      "host": "vpn182621256.opengw.net",
+      "port": 1517,
+      "countryCode": "JP",
+      "countryName": "Japan",
+      "lineQuality": "88.73 Mbps"
+    },
+    {
+      "protocol": "softether",
+      "host": "vpn182621256.opengw.net",
+      "port": 1517,
+      "udpPort": 1805,
+      "countryCode": "JP",
+      "countryName": "Japan",
+      "lineQuality": "88.73 Mbps"
+    },
+    {
+      "protocol": "sstp",
+      "host": "vpn151821463.opengw.net",
+      "port": 1487,
+      "countryCode": "KR",
+      "countryName": "Korea Republic of",
+      "lineQuality": "37.65 Mbps"
+    },
+    {
+      "protocol": "softether",
+      "host": "vpn151821463.opengw.net",
+      "port": 1487,
+      "udpPort": 1467,
+      "countryCode": "KR",
+      "countryName": "Korea Republic of",
+      "lineQuality": "37.65 Mbps"
+    },
+    {
+      "protocol": "sstp",
+      "host": "vpn300587205.opengw.net",
+      "port": 1234,
+      "countryCode": "JP",
+      "countryName": "Japan",
+      "lineQuality": "93.02 Mbps"
+    },
+    {
+      "protocol": "softether",
+      "host": "vpn300587205.opengw.net",
+      "port": 1234,
+      "udpPort": 1986,
+      "countryCode": "JP",
+      "countryName": "Japan",
+      "lineQuality": "93.02 Mbps"
+    },
+    {
+      "protocol": "sstp",
+      "host": "vpn802410318.opengw.net",
+      "port": 443,
+      "countryCode": "US",
+      "countryName": "United States",
+      "lineQuality": "570.02 Mbps"
+    },
+    {
+      "protocol": "softether",
+      "host": "vpn802410318.opengw.net",
+      "port": 443,
+      "udpPort": 1194,
+      "countryCode": "US",
+      "countryName": "United States",
+      "lineQuality": "570.02 Mbps"
+    },
+    {
+      "protocol": "sstp",
+      "host": "2i6.opengw.net",
+      "port": 443,
+      "countryCode": "JP",
+      "countryName": "Japan",
+      "lineQuality": "53.33 Mbps"
+    },
+    {
+      "protocol": "softether",
+      "host": "2i6.opengw.net",
+      "port": 443,
+      "udpPort": 443,
+      "countryCode": "JP",
+      "countryName": "Japan",
+      "lineQuality": "53.33 Mbps"
+    },
+    {
+      "protocol": "sstp",
+      "host": "vpn290770797.opengw.net",
+      "port": 1792,
+      "countryCode": "JP",
+      "countryName": "Japan",
+      "lineQuality": "55.38 Mbps"
+    },
+    {
+      "protocol": "softether",
+      "host": "vpn290770797.opengw.net",
+      "port": 1792,
+      "udpPort": 1862,
+      "countryCode": "JP",
+      "countryName": "Japan",
+      "lineQuality": "55.38 Mbps"
+    },
+    {
+      "protocol": "sstp",
+      "host": "vpn245991571.opengw.net",
+      "port": 995,
+      "countryCode": "KR",
+      "countryName": "Korea Republic of",
+      "lineQuality": "732.35 Mbps"
+    },
+    {
+      "protocol": "softether",
+      "host": "vpn245991571.opengw.net",
+      "port": 995,
+      "udpPort": 1195,
+      "countryCode": "KR",
+      "countryName": "Korea Republic of",
+      "lineQuality": "732.35 Mbps"
+    },
+    {
+      "protocol": "sstp",
+      "host": "vpn773202079.opengw.net",
+      "port": 1602,
+      "countryCode": "JP",
+      "countryName": "Japan",
+      "lineQuality": "93.87 Mbps"
+    },
+    {
+      "protocol": "softether",
+      "host": "vpn773202079.opengw.net",
+      "port": 1602,
+      "udpPort": 1489,
+      "countryCode": "JP",
+      "countryName": "Japan",
+      "lineQuality": "93.87 Mbps"
+    },
+    {
+      "protocol": "sstp",
+      "host": "vpn741079885.opengw.net",
+      "port": 1748,
+      "countryCode": "JP",
+      "countryName": "Japan",
+      "lineQuality": "88.54 Mbps"
+    },
+    {
+      "protocol": "softether",
+      "host": "vpn741079885.opengw.net",
+      "port": 1748,
+      "udpPort": 1216,
+      "countryCode": "JP",
+      "countryName": "Japan",
+      "lineQuality": "88.54 Mbps"
+    },
+    {
+      "protocol": "sstp",
+      "host": "vpn317514449.opengw.net",
+      "port": 995,
+      "countryCode": "KR",
+      "countryName": "Korea Republic of",
+      "lineQuality": "66.72 Mbps"
+    },
+    {
+      "protocol": "softether",
+      "host": "vpn317514449.opengw.net",
+      "port": 995,
+      "udpPort": 1195,
+      "countryCode": "KR",
+      "countryName": "Korea Republic of",
+      "lineQuality": "66.72 Mbps"
+    },
+    {
+      "protocol": "sstp",
+      "host": "vpn610596269.opengw.net",
+      "port": 995,
+      "countryCode": "KR",
+      "countryName": "Korea Republic of",
+      "lineQuality": "72.45 Mbps"
+    },
+    {
+      "protocol": "softether",
+      "host": "vpn610596269.opengw.net",
+      "port": 995,
+      "udpPort": 1195,
+      "countryCode": "KR",
+      "countryName": "Korea Republic of",
+      "lineQuality": "72.45 Mbps"
+    },
+    {
+      "protocol": "sstp",
+      "host": "vpn696630723.opengw.net",
+      "port": 1651,
+      "countryCode": "JP",
+      "countryName": "Japan",
+      "lineQuality": "441.20 Mbps"
+    },
+    {
+      "protocol": "softether",
+      "host": "vpn696630723.opengw.net",
+      "port": 1651,
+      "udpPort": 1423,
+      "countryCode": "JP",
+      "countryName": "Japan",
+      "lineQuality": "441.20 Mbps"
+    },
+    {
+      "protocol": "sstp",
+      "host": "vpn950694884.opengw.net",
+      "port": 1861,
+      "countryCode": "TH",
+      "countryName": "Thailand",
+      "lineQuality": "59.00 Mbps"
+    },
+    {
+      "protocol": "softether",
+      "host": "vpn950694884.opengw.net",
+      "port": 1861,
+      "countryCode": "TH",
+      "countryName": "Thailand",
+      "lineQuality": "59.00 Mbps"
+    },
+    {
+      "protocol": "sstp",
+      "host": "vpn104124354.opengw.net",
+      "port": 1676,
+      "countryCode": "RU",
+      "countryName": "Russian Federation",
+      "lineQuality": "145.72 Mbps"
+    },
+    {
+      "protocol": "softether",
+      "host": "vpn104124354.opengw.net",
+      "port": 1676,
+      "udpPort": 1994,
+      "countryCode": "RU",
+      "countryName": "Russian Federation",
+      "lineQuality": "145.72 Mbps"
+    },
+    {
+      "protocol": "sstp",
+      "host": "vpn533089437.opengw.net",
+      "port": 1662,
+      "countryCode": "RU",
+      "countryName": "Russian Federation",
+      "lineQuality": "41.46 Mbps"
+    },
+    {
+      "protocol": "softether",
+      "host": "vpn533089437.opengw.net",
+      "port": 1662,
+      "udpPort": 1195,
+      "countryCode": "RU",
+      "countryName": "Russian Federation",
+      "lineQuality": "41.46 Mbps"
+    },
+    {
+      "protocol": "sstp",
+      "host": "vpn904275805.opengw.net",
+      "port": 1467,
+      "countryCode": "TH",
+      "countryName": "Thailand",
+      "lineQuality": "295.01 Mbps"
+    },
+    {
+      "protocol": "softether",
+      "host": "vpn904275805.opengw.net",
+      "port": 1467,
+      "udpPort": 1408,
+      "countryCode": "TH",
+      "countryName": "Thailand",
+      "lineQuality": "295.01 Mbps"
+    },
+    {
+      "protocol": "sstp",
+      "host": "vpn622613092.opengw.net",
+      "port": 1496,
+      "countryCode": "JP",
+      "countryName": "Japan",
+      "lineQuality": "316.65 Mbps"
+    },
+    {
+      "protocol": "softether",
+      "host": "vpn622613092.opengw.net",
+      "port": 1496,
+      "udpPort": 1653,
+      "countryCode": "JP",
+      "countryName": "Japan",
+      "lineQuality": "316.65 Mbps"
+    },
+    {
+      "protocol": "sstp",
+      "host": "vpn398540356.opengw.net",
+      "port": 1482,
+      "countryCode": "KR",
+      "countryName": "Korea Republic of",
+      "lineQuality": "34.26 Mbps"
+    },
+    {
+      "protocol": "softether",
+      "host": "vpn398540356.opengw.net",
+      "port": 1482,
+      "udpPort": 1680,
+      "countryCode": "KR",
+      "countryName": "Korea Republic of",
+      "lineQuality": "34.26 Mbps"
+    },
+    {
+      "protocol": "sstp",
+      "host": "vpn228288689.opengw.net",
+      "port": 995,
+      "countryCode": "KR",
+      "countryName": "Korea Republic of",
+      "lineQuality": "80.86 Mbps"
+    },
+    {
+      "protocol": "softether",
+      "host": "vpn228288689.opengw.net",
+      "port": 995,
+      "udpPort": 1195,
+      "countryCode": "KR",
+      "countryName": "Korea Republic of",
+      "lineQuality": "80.86 Mbps"
+    },
+    {
+      "protocol": "sstp",
+      "host": "vpn291007099.opengw.net",
+      "port": 1522,
+      "countryCode": "JP",
+      "countryName": "Japan",
+      "lineQuality": "96.01 Mbps"
+    },
+    {
+      "protocol": "softether",
+      "host": "vpn291007099.opengw.net",
+      "port": 1522,
+      "udpPort": 1462,
+      "countryCode": "JP",
+      "countryName": "Japan",
+      "lineQuality": "96.01 Mbps"
+    },
+    {
+      "protocol": "sstp",
+      "host": "vpn327348092.opengw.net",
+      "port": 995,
+      "countryCode": "KR",
+      "countryName": "Korea Republic of",
+      "lineQuality": "818.10 Mbps"
+    },
+    {
+      "protocol": "softether",
+      "host": "vpn327348092.opengw.net",
+      "port": 995,
+      "udpPort": 1195,
+      "countryCode": "KR",
+      "countryName": "Korea Republic of",
+      "lineQuality": "818.10 Mbps"
+    },
+    {
+      "protocol": "sstp",
+      "host": "vpn776438975.opengw.net",
+      "port": 1839,
+      "countryCode": "JP",
+      "countryName": "Japan",
+      "lineQuality": "85.05 Mbps"
+    },
+    {
+      "protocol": "softether",
+      "host": "vpn776438975.opengw.net",
+      "port": 1839,
+      "udpPort": 1356,
+      "countryCode": "JP",
+      "countryName": "Japan",
+      "lineQuality": "85.05 Mbps"
+    },
+    {
+      "protocol": "sstp",
+      "host": "vpn888139474.opengw.net",
+      "port": 1531,
+      "countryCode": "JP",
+      "countryName": "Japan",
+      "lineQuality": "69.42 Mbps"
+    },
+    {
+      "protocol": "softether",
+      "host": "vpn888139474.opengw.net",
+      "port": 1531,
+      "udpPort": 1671,
+      "countryCode": "JP",
+      "countryName": "Japan",
+      "lineQuality": "69.42 Mbps"
+    },
+    {
+      "protocol": "sstp",
+      "host": "vpn820407497.opengw.net",
+      "port": 1258,
+      "countryCode": "US",
+      "countryName": "United States",
+      "lineQuality": "111.70 Mbps"
+    },
+    {
+      "protocol": "softether",
+      "host": "vpn820407497.opengw.net",
+      "port": 1258,
+      "udpPort": 1567,
+      "countryCode": "US",
+      "countryName": "United States",
+      "lineQuality": "111.70 Mbps"
+    },
+    {
+      "protocol": "sstp",
+      "host": "vpn227553496.opengw.net",
+      "port": 1905,
+      "countryCode": "JP",
+      "countryName": "Japan",
+      "lineQuality": "60.26 Mbps"
+    },
+    {
+      "protocol": "softether",
+      "host": "vpn227553496.opengw.net",
+      "port": 1905,
+      "udpPort": 1380,
+      "countryCode": "JP",
+      "countryName": "Japan",
+      "lineQuality": "60.26 Mbps"
+    },
+    {
+      "protocol": "sstp",
+      "host": "vpn686472682.opengw.net",
+      "port": 1490,
+      "countryCode": "JP",
+      "countryName": "Japan",
+      "lineQuality": "92.61 Mbps"
+    },
+    {
+      "protocol": "softether",
+      "host": "vpn686472682.opengw.net",
+      "port": 1490,
+      "udpPort": 1300,
+      "countryCode": "JP",
+      "countryName": "Japan",
+      "lineQuality": "92.61 Mbps"
+    },
+    {
+      "protocol": "sstp",
+      "host": "vpn295464047.opengw.net",
+      "port": 995,
+      "countryCode": "KR",
+      "countryName": "Korea Republic of",
+      "lineQuality": "308.08 Mbps"
+    },
+    {
+      "protocol": "softether",
+      "host": "vpn295464047.opengw.net",
+      "port": 995,
+      "udpPort": 1195,
+      "countryCode": "KR",
+      "countryName": "Korea Republic of",
+      "lineQuality": "308.08 Mbps"
+    },
+    {
+      "protocol": "sstp",
+      "host": "vpn669735695.opengw.net",
+      "port": 1442,
+      "countryCode": "KR",
+      "countryName": "Korea Republic of",
+      "lineQuality": "62.96 Mbps"
+    },
+    {
+      "protocol": "softether",
+      "host": "vpn669735695.opengw.net",
+      "port": 1442,
+      "udpPort": 1323,
+      "countryCode": "KR",
+      "countryName": "Korea Republic of",
+      "lineQuality": "62.96 Mbps"
+    },
+    {
+      "protocol": "sstp",
+      "host": "vpn957218909.opengw.net",
+      "port": 1814,
+      "countryCode": "KR",
+      "countryName": "Korea Republic of",
+      "lineQuality": "69.93 Mbps"
+    },
+    {
+      "protocol": "softether",
+      "host": "vpn957218909.opengw.net",
+      "port": 1814,
+      "udpPort": 1248,
+      "countryCode": "KR",
+      "countryName": "Korea Republic of",
+      "lineQuality": "69.93 Mbps"
+    },
+    {
+      "protocol": "sstp",
+      "host": "vpn789653874.opengw.net",
+      "port": 1704,
+      "countryCode": "KR",
+      "countryName": "Korea Republic of",
+      "lineQuality": "95.06 Mbps"
+    },
+    {
+      "protocol": "softether",
+      "host": "vpn789653874.opengw.net",
+      "port": 1704,
+      "udpPort": 1316,
+      "countryCode": "KR",
+      "countryName": "Korea Republic of",
+      "lineQuality": "95.06 Mbps"
+    },
+    {
+      "protocol": "sstp",
+      "host": "vpn712926523.opengw.net",
+      "port": 995,
+      "countryCode": "KR",
+      "countryName": "Korea Republic of",
+      "lineQuality": "467.74 Mbps"
+    },
+    {
+      "protocol": "softether",
+      "host": "vpn712926523.opengw.net",
+      "port": 995,
+      "udpPort": 1195,
+      "countryCode": "KR",
+      "countryName": "Korea Republic of",
+      "lineQuality": "467.74 Mbps"
+    },
+    {
+      "protocol": "sstp",
+      "host": "vpn244093263.opengw.net",
+      "port": 443,
+      "countryCode": "KR",
+      "countryName": "Korea Republic of",
+      "lineQuality": "181.28 Mbps"
+    },
+    {
+      "protocol": "softether",
+      "host": "vpn244093263.opengw.net",
+      "port": 443,
+      "udpPort": 1194,
+      "countryCode": "KR",
+      "countryName": "Korea Republic of",
+      "lineQuality": "181.28 Mbps"
+    },
+    {
+      "protocol": "sstp",
+      "host": "vpn141739010.opengw.net",
+      "port": 1386,
+      "countryCode": "KR",
+      "countryName": "Korea Republic of",
+      "lineQuality": "148.08 Mbps"
+    },
+    {
+      "protocol": "softether",
+      "host": "vpn141739010.opengw.net",
+      "port": 1386,
+      "udpPort": 1367,
+      "countryCode": "KR",
+      "countryName": "Korea Republic of",
+      "lineQuality": "148.08 Mbps"
+    },
+    {
+      "protocol": "sstp",
+      "host": "vpn888405381.opengw.net",
+      "port": 1442,
+      "countryCode": "KR",
+      "countryName": "Korea Republic of",
+      "lineQuality": "93.26 Mbps"
+    },
+    {
+      "protocol": "softether",
+      "host": "vpn888405381.opengw.net",
+      "port": 1442,
+      "udpPort": 1695,
+      "countryCode": "KR",
+      "countryName": "Korea Republic of",
+      "lineQuality": "93.26 Mbps"
+    },
+    {
+      "protocol": "sstp",
+      "host": "vpn189512672.opengw.net",
+      "port": 1362,
+      "countryCode": "KR",
+      "countryName": "Korea Republic of",
+      "lineQuality": "86.51 Mbps"
+    },
+    {
+      "protocol": "softether",
+      "host": "vpn189512672.opengw.net",
+      "port": 1362,
+      "udpPort": 1726,
+      "countryCode": "KR",
+      "countryName": "Korea Republic of",
+      "lineQuality": "86.51 Mbps"
+    },
+    {
+      "protocol": "sstp",
+      "host": "vpn990126810.opengw.net",
+      "port": 1945,
+      "countryCode": "KR",
+      "countryName": "Korea Republic of",
+      "lineQuality": "62.05 Mbps"
+    },
+    {
+      "protocol": "softether",
+      "host": "vpn990126810.opengw.net",
+      "port": 1945,
+      "countryCode": "KR",
+      "countryName": "Korea Republic of",
+      "lineQuality": "62.05 Mbps"
+    },
+    {
+      "protocol": "sstp",
+      "host": "vpn513674801.opengw.net",
+      "port": 1561,
+      "countryCode": "KR",
+      "countryName": "Korea Republic of",
+      "lineQuality": "279.58 Mbps"
+    },
+    {
+      "protocol": "softether",
+      "host": "vpn513674801.opengw.net",
+      "port": 1561,
+      "udpPort": 1644,
+      "countryCode": "KR",
+      "countryName": "Korea Republic of",
+      "lineQuality": "279.58 Mbps"
+    },
+    {
+      "protocol": "sstp",
+      "host": "vpn857833232.opengw.net",
+      "port": 1422,
+      "countryCode": "KR",
+      "countryName": "Korea Republic of",
+      "lineQuality": "472.43 Mbps"
+    },
+    {
+      "protocol": "softether",
+      "host": "vpn857833232.opengw.net",
+      "port": 1422,
+      "udpPort": 1276,
+      "countryCode": "KR",
+      "countryName": "Korea Republic of",
+      "lineQuality": "472.43 Mbps"
+    },
+    {
+      "protocol": "sstp",
+      "host": "vpn477948636.opengw.net",
+      "port": 1965,
+      "countryCode": "KR",
+      "countryName": "Korea Republic of",
+      "lineQuality": "56.88 Mbps"
+    },
+    {
+      "protocol": "softether",
+      "host": "vpn477948636.opengw.net",
+      "port": 1965,
+      "udpPort": 1453,
+      "countryCode": "KR",
+      "countryName": "Korea Republic of",
+      "lineQuality": "56.88 Mbps"
+    },
+    {
+      "protocol": "sstp",
+      "host": "vpn202225402.opengw.net",
+      "port": 1403,
+      "countryCode": "JP",
+      "countryName": "Japan",
+      "lineQuality": "109.78 Mbps"
+    },
+    {
+      "protocol": "softether",
+      "host": "vpn202225402.opengw.net",
+      "port": 1403,
+      "udpPort": 1879,
+      "countryCode": "JP",
+      "countryName": "Japan",
+      "lineQuality": "109.78 Mbps"
+    },
+    {
+      "protocol": "sstp",
+      "host": "vpn895117905.opengw.net",
+      "port": 1557,
+      "countryCode": "KR",
+      "countryName": "Korea Republic of",
+      "lineQuality": "89.11 Mbps"
+    },
+    {
+      "protocol": "softether",
+      "host": "vpn895117905.opengw.net",
+      "port": 1557,
+      "udpPort": 1563,
+      "countryCode": "KR",
+      "countryName": "Korea Republic of",
+      "lineQuality": "89.11 Mbps"
+    },
+    {
+      "protocol": "sstp",
+      "host": "vpn577178076.opengw.net",
+      "port": 1552,
+      "countryCode": "KR",
+      "countryName": "Korea Republic of",
+      "lineQuality": "63.55 Mbps"
+    },
+    {
+      "protocol": "softether",
+      "host": "vpn577178076.opengw.net",
+      "port": 1552,
+      "udpPort": 1938,
+      "countryCode": "KR",
+      "countryName": "Korea Republic of",
+      "lineQuality": "63.55 Mbps"
+    },
+    {
+      "protocol": "sstp",
+      "host": "vpn373947110.opengw.net",
+      "port": 995,
+      "countryCode": "KR",
+      "countryName": "Korea Republic of",
+      "lineQuality": "188.29 Mbps"
+    },
+    {
+      "protocol": "softether",
+      "host": "vpn373947110.opengw.net",
+      "port": 995,
+      "udpPort": 1195,
+      "countryCode": "KR",
+      "countryName": "Korea Republic of",
+      "lineQuality": "188.29 Mbps"
+    },
+    {
+      "protocol": "sstp",
+      "host": "vpn858310545.opengw.net",
+      "port": 995,
+      "countryCode": "KR",
+      "countryName": "Korea Republic of",
+      "lineQuality": "96.17 Mbps"
+    },
+    {
+      "protocol": "softether",
+      "host": "vpn858310545.opengw.net",
+      "port": 995,
+      "udpPort": 1195,
+      "countryCode": "KR",
+      "countryName": "Korea Republic of",
+      "lineQuality": "96.17 Mbps"
+    },
+    {
+      "protocol": "sstp",
+      "host": "vpn681826793.opengw.net",
+      "port": 1231,
+      "countryCode": "KR",
+      "countryName": "Korea Republic of",
+      "lineQuality": "96.24 Mbps"
+    },
+    {
+      "protocol": "softether",
+      "host": "vpn681826793.opengw.net",
+      "port": 1231,
+      "udpPort": 1296,
+      "countryCode": "KR",
+      "countryName": "Korea Republic of",
+      "lineQuality": "96.24 Mbps"
+    },
+    {
+      "protocol": "sstp",
+      "host": "vpn557835489.opengw.net",
+      "port": 1717,
+      "countryCode": "KR",
+      "countryName": "Korea Republic of",
+      "lineQuality": "62.82 Mbps"
+    },
+    {
+      "protocol": "softether",
+      "host": "vpn557835489.opengw.net",
+      "port": 1717,
+      "udpPort": 1501,
+      "countryCode": "KR",
+      "countryName": "Korea Republic of",
+      "lineQuality": "62.82 Mbps"
+    },
+    {
+      "protocol": "sstp",
+      "host": "vpn963889532.opengw.net",
+      "port": 1832,
+      "countryCode": "US",
+      "countryName": "United States",
+      "lineQuality": "27.16 Mbps"
+    },
+    {
+      "protocol": "softether",
+      "host": "vpn963889532.opengw.net",
+      "port": 1832,
+      "udpPort": 1431,
+      "countryCode": "US",
+      "countryName": "United States",
+      "lineQuality": "27.16 Mbps"
+    },
+    {
+      "protocol": "sstp",
+      "host": "vpn353146232.opengw.net",
+      "port": 1995,
+      "countryCode": "RU",
+      "countryName": "Russian Federation",
+      "lineQuality": "245.55 Mbps"
+    },
+    {
+      "protocol": "softether",
+      "host": "vpn353146232.opengw.net",
+      "port": 1995,
+      "udpPort": 1466,
+      "countryCode": "RU",
+      "countryName": "Russian Federation",
+      "lineQuality": "245.55 Mbps"
     }
   ]
 }
