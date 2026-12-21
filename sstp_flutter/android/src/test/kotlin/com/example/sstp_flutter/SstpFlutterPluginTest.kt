@@ -3,25 +3,30 @@ package com.example.sstp_flutter
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 import kotlin.test.Test
+import org.junit.runner.RunWith
 import org.mockito.Mockito
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
 /*
- * This demonstrates a simple unit test of the Kotlin portion of this plugin's implementation.
+ * Unit test of the Kotlin portion of this plugin's implementation.
  *
- * Once you have built the plugin's example app, you can run these tests from the command
- * line by running `./gradlew testDebugUnitTest` in the `example/android/` directory, or
- * you can run them directly from IDEs that support JUnit such as Android Studio.
+ * SstpFlutterPlugin extends FlutterFragmentActivity, so the test runs under
+ * Robolectric. Run it from the host app's Android project:
+ * `./gradlew :sstp_flutter:testDebugUnitTest` in `SoftSSTP/android/`.
  */
 
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
 internal class SstpFlutterPluginTest {
   @Test
-  fun onMethodCall_getPlatformVersion_returnsExpectedValue() {
+  fun onMethodCall_getConnectionStartTime_returnsCurrentValue() {
     val plugin = SstpFlutterPlugin()
 
-    val call = MethodCall("getPlatformVersion", null)
+    val call = MethodCall("getConnectionStartTime", null)
     val mockResult: MethodChannel.Result = Mockito.mock(MethodChannel.Result::class.java)
     plugin.onMethodCall(call, mockResult)
 
-    Mockito.verify(mockResult).success("Android " + android.os.Build.VERSION.RELEASE)
+    Mockito.verify(mockResult).success(connectionStartTime)
   }
 }

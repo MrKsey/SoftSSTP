@@ -1,15 +1,23 @@
+import org.gradle.process.ExecOperations
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+
 group 'com.example.softether_flutter'
 version '1.0-SNAPSHOT'
 
+abstract class ExecOpsHolder {
+    @javax.inject.Inject
+    abstract ExecOperations getExecOperations()
+}
+
 buildscript {
-    ext.kotlin_version = '2.2.20'
+    ext.kotlin_version = '2.4.20'
     repositories {
         google()
         mavenCentral()
     }
 
     dependencies {
-        classpath 'com.android.tools.build:gradle:8.13.0'
+        classpath 'com.android.tools.build:gradle:9.3.1'
         classpath "org.jetbrains.kotlin:kotlin-gradle-plugin:$kotlin_version"
     }
 }
@@ -22,7 +30,6 @@ allprojects {
 }
 
 apply plugin: 'com.android.library'
-apply plugin: 'kotlin-android'
 
 // ---------------------------------------------------------------------------
 // OpenSSL from source (F-Droid requirement: no prebuilt binaries may be
@@ -56,16 +63,23 @@ tasks.register('buildOpenSsl') {
 
     onlyIf {
         // Rebuild when any archive or the ABI-specific generated configuration
-        // header is missing.
+        // header is missing, or when the pinned OpenSSL version changed: the
+        // generated configuration.h survives a submodule bump, so compare it
+        // against the committed VERSION.dat (rewritten by every checkout).
+        def versionFile = new File(openSslDir, 'VERSION.dat')
         def missing = softetherAbis.any { abi ->
             !new File(jniLibsDir, "$abi/libssl.a").exists() ||
             !new File(jniLibsDir, "$abi/libcrypto.a").exists() ||
             !new File(openSslBuildDir, "$abi/include/openssl/configuration.h").exists()
         }
-        if (!missing) {
+        def stale = versionFile.exists() && softetherAbis.any { abi ->
+            def cfg = new File(openSslBuildDir, "$abi/include/openssl/configuration.h")
+            cfg.exists() && cfg.lastModified() < versionFile.lastModified()
+        }
+        if (!missing && !stale) {
             logger.lifecycle("OpenSSL archives already present - skipping source build")
         }
-        missing
+        missing || stale
     }
 
     doLast {
@@ -81,9 +95,10 @@ tasks.register('buildOpenSsl') {
             throw new GradleException(
                 "Android NDK ${android.ndkVersion} not found at ${ndkRoot}.")
         }
+        def execOps = project.objects.newInstance(ExecOpsHolder).execOperations
         softetherAbis.each { abi ->
             logger.lifecycle("Building OpenSSL for ${abi} ...")
-            exec {
+            execOps.exec {
                 workingDir file('src/main/cpp')
                 environment 'ANDROID_NDK_ROOT', ndkRoot.absolutePath
                 commandLine 'bash', script.absolutePath, abi
@@ -100,7 +115,7 @@ tasks.configureEach { task ->
 }
 
 android {
-    compileSdk 36
+    compileSdk 37
     ndkVersion '28.2.13676358'
     if (project.android.hasProperty('namespace')) {
         // Matches the vendored module so its code can resolve the generated R
@@ -111,10 +126,6 @@ android {
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_11
         targetCompatibility JavaVersion.VERSION_11
-    }
-
-    kotlinOptions {
-        jvmTarget = '11'
     }
 
     sourceSets {
@@ -159,7 +170,13 @@ android {
     }
 }
 
+kotlin {
+    compilerOptions {
+        jvmTarget = JvmTarget.JVM_11
+    }
+}
+
 dependencies {
-    implementation 'androidx.core:core-ktx:1.18.0'
-    implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2'
+    implementation 'androidx.core:core-ktx:1.19.1'
+    implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0'
 }

@@ -13,6 +13,11 @@ JNILIBS_DIR="$SCRIPT_DIR/../jniLibs"
 # Android NDK settings
 # ANDROID_NDK_ROOT must be set by user or via environment variable (except for --headers-only)
 if [ -n "$ANDROID_NDK_ROOT" ]; then
+    # Git Bash/MSYS2 may receive a Windows path from Gradle; the toolchain
+    # lookup and OpenSSL's Configure expect POSIX paths there.
+    if command -v cygpath >/dev/null 2>&1; then
+        ANDROID_NDK_ROOT="$(cygpath -u "$ANDROID_NDK_ROOT")"
+    fi
     export ANDROID_NDK_ROOT
     export ANDROID_NDK_HOME="$ANDROID_NDK_ROOT"  # OpenSSL uses ANDROID_NDK_HOME
 fi
@@ -79,7 +84,11 @@ setup_ndk_toolchain() {
         # Try Linux path
         NDK_TOOLCHAIN="$ANDROID_NDK_ROOT/toolchains/llvm/prebuilt/linux-x86_64/bin"
     fi
-    
+    if [ ! -d "$NDK_TOOLCHAIN" ]; then
+        # Try Windows path (Git Bash / MSYS2)
+        NDK_TOOLCHAIN="$ANDROID_NDK_ROOT/toolchains/llvm/prebuilt/windows-x86_64/bin"
+    fi
+
     if [ ! -d "$NDK_TOOLCHAIN" ]; then
         log_error "NDK toolchain not found at $NDK_TOOLCHAIN"
         exit 1
@@ -113,8 +122,8 @@ build_openssl() {
     # table in .rodata and breaks the reproducible build. The value is a constant
     # on purpose: both builders have to agree on it, and anything read from the
     # environment does not. It is the date of the pinned OpenSSL submodule commit
-    # (c8bd5a57), which keeps the string meaningful, but nothing depends on that.
-    export SOURCE_DATE_EPOCH=1790690250
+    # (938b2b47), which keeps the string meaningful, but nothing depends on that.
+    export SOURCE_DATE_EPOCH=1796135111
     
     # Drop any previous install output so a failed run cannot leave stale
     # headers/objects behind for the next one.

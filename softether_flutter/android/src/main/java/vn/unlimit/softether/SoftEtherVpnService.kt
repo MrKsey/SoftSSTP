@@ -235,6 +235,9 @@ class SoftEtherVpnService : VpnService() {
     // service-stop path then skips its own "disconnected" notification: both
     // carry the app name, and the shade showed the pair as two SoftSSTP entries.
     private var errorNotificationShown = false
+    private var networkCallbackRegistered = false
+    private var cachedContentPendingIntent: PendingIntent? = null
+    private var cachedContentPendingIntentTarget: Class<*>? = null
     private var lastStateUpdateTime = 0L
     private var pendingStateUpdate: (() -> Unit)? = null
     private var currentSessionName: String? = null
@@ -257,7 +260,10 @@ class SoftEtherVpnService : VpnService() {
     private var pendingUploadedBytes = 0L
     private var lastTrafficPersistAtMs = 0L
 
-    private val networkCallbackThread = HandlerThread("network-callback").apply { start() }
+    // Started lazily (see registerNetworkReceiver): this service is created inside
+    // the startForegroundService() deadline, and spawning a HandlerThread in the
+    // instance initialiser puts an OS thread creation on that critical path.
+    private val networkCallbackThread by lazy { HandlerThread("network-callback").apply { start() } }
 
     // Watches whether the default VPN slot is still ours while a session is up
     // (see SLOT_CHECK_INTERVAL_MS). The attempt counter bounds the reclaims.
@@ -306,8 +312,11 @@ class SoftEtherVpnService : VpnService() {
         liveInstance = this
         SoftEtherLog.init(this)
         SoftEtherLog.append("SERVICE", "Service created")
+        // Only the notification channel is created here: this runs inside the
+        // startForegroundService() window, so no other binder calls (the network
+        // callback registration is a round trip to ConnectivityService) belong on
+        // this path. The receiver is registered in startVpn() instead.
         createNotificationChannel()
-        registerNetworkReceiver()
 
         // Track the screen so the UI-only work can stop while it is off.
         screenStateMonitor = ScreenStateMonitor(this) { interactive ->
@@ -398,6 +407,17 @@ class SoftEtherVpnService : VpnService() {
         Log.d(TAG, "onStartCommand: action=${intent?.action}")
 
         // Android requires startForeground() within ~5s of startForegroundService().
+        // Take the foreground slot FIRST with a notification that needs no
+        // PendingIntent and no reflection: PendingIntent.getActivity() (used by
+        // createNotification below) is a synchronous binder call into
+        // ActivityManagerService, and this service is started from the UI thread
+        // immediately after another AMS round trip (startForegroundService). When
+        // AMS is busy -- e.g. while the system is bringing up a VPN -- that call
+        // can eat the deadline, and the app is killed with
+        // "Context.startForegroundService() did not then call Service.startForeground()".
+        startForeground(NOTIFICATION_ID, createStubNotification())
+
+        // Deadline satisfied: now replace it with the real notification.
         // Use the correct text and omit the disconnect action when disconnecting.
         val isDisconnectAction = intent?.action == ACTION_DISCONNECT
         startForeground(
@@ -465,6 +485,7 @@ class SoftEtherVpnService : VpnService() {
         // Cancel any ongoing connection attempt
         connectionJob?.cancel()
         connectionJob = null
+        isRunning = false
         stopSlotWatchdog()
         
         // Clean up resources OFF the main thread: disconnect/destroy make
@@ -473,6 +494,14 @@ class SoftEtherVpnService : VpnService() {
         // flight — running that on main caused an ANR in softether_disconnect).
         val currentController = controller
         controller = null
+
+        // Non-blocking cancel first so a connect flow still running on the IO
+        // scope can't publish CONNECTED / a new TUN after the service is gone.
+        try {
+            currentController?.requestCancel()
+        } catch (e: Exception) {
+            Log.e(TAG, "Error cancelling controller on destroy", e)
+        }
         
         try {
             vpnInterface?.close()
@@ -487,6 +516,13 @@ class SoftEtherVpnService : VpnService() {
         // Never lose the traffic accumulated since the last batch write.
         flushPersistedTraffic()
         notifyTrafficListeners(SoftEtherTrafficSnapshot.EMPTY)
+
+        // The service is going away: never leave the shared (static) state at
+        // CONNECTED/ERROR, or every screen keeps believing a tunnel is up and
+        // refuses to start a new connect.
+        if (currentState != STATE_DISCONNECTED) {
+            sendConnectionStateBroadcast(STATE_DISCONNECTED)
+        }
         // The instance is gone from here on, and in every path that matters the
         // session teardown has already completed: stopVpn() destroys the
         // controller before calling stopSelf(), and the cleanup below only ever
@@ -527,6 +563,10 @@ class SoftEtherVpnService : VpnService() {
             Log.w(TAG, "VPN already running")
             return
         }
+        if (connectionJob?.isActive == true) {
+            Log.w(TAG, "VPN already connecting")
+            return
+        }
         if (isRunning) {
             Log.w(TAG, "Stale running flag without a live session — starting anyway")
             isRunning = false
@@ -537,6 +577,11 @@ class SoftEtherVpnService : VpnService() {
         // with it, and let the state callbacks update the UI again.
         val generation = ++sessionGeneration
         isStopping = false
+
+        // Registered here rather than in onCreate(): the service is created inside
+        // the startForegroundService() deadline and this call is a binder round
+        // trip to ConnectivityService.
+        registerNetworkReceiver()
 
         Log.d(TAG, "Starting VPN with config: ${config.serverHost}:${config.serverPort}")
         SoftEtherLog.append(
@@ -550,6 +595,33 @@ class SoftEtherVpnService : VpnService() {
         // Store session name for use in notifications
         currentSessionName = config.sessionName
 
+        // Build the controller up-front so this connect flow owns a stable
+        // reference; a stale flow can then never destroy the *new* controller.
+        val newController = ConnectionController(
+            service = this@SoftEtherVpnService,
+            config = config,
+            onStateChange = { state ->
+                if (sessionGeneration == generation) handleConnectionState(state, config.serverHost)
+            },
+            onError = { error ->
+                Log.e(TAG, "VPN Error: $error")
+                // updateNotification(getString(R.string.softether_disconnected_by_error))
+                if (sessionGeneration == generation) {
+                    mIsUserDisconnect = false
+                    stopVpn(disconnectByError = true)
+                }
+            },
+            onTrafficUpdate = { snapshot ->
+                if (sessionGeneration == generation) handleTrafficUpdate(snapshot)
+            },
+            onWaitingForNetwork = { waiting ->
+                if (waiting && sessionGeneration == generation) {
+                    updateNotification(getString(R.string.softether_waiting_network), true)
+                }
+            }
+        )
+        controller = newController
+
         connectionJob = serviceScope.launch {
             // Callbacks from a session that has already been replaced must not
             // touch the current one: a stale session reporting DISCONNECTED (or
@@ -557,35 +629,26 @@ class SoftEtherVpnService : VpnService() {
             fun isCurrent(): Boolean = sessionGeneration == generation
 
             try {
-                // Initialize connection controller
-                controller = ConnectionController(
-                    service = this@SoftEtherVpnService,
-                    config = config,
-                    onStateChange = { state ->
-                        if (isCurrent()) handleConnectionState(state, config.serverHost)
-                    },
-                    onError = { error ->
-                        Log.e(TAG, "VPN Error: $error")
-                        // updateNotification(getString(R.string.softether_disconnected_by_error))
-                        if (isCurrent()) {
-                            mIsUserDisconnect = false
-                            stopVpn(disconnectByError = true)
-                        }
-                    },
-                    onTrafficUpdate = { snapshot ->
-                        handleTrafficUpdate(snapshot)
-                    },
-                    onWaitingForNetwork = { waiting ->
-                        if (waiting && isCurrent()) {
-                            updateNotification(getString(R.string.softether_waiting_network), true)
-                        }
-                    }
-                )
-
                 // Establish connection (fires onStateChange -> STATE_CONNECTED with IP after DHCP)
-                controller?.connect()
-                isRunning = true
-                Log.d(TAG, "VPN connection established")
+                newController.connect()
+
+                // connect() throws CancellationException on cancel and only returns
+                // normally when a tunnel is actually up. Never resurrect isRunning
+                // after stopVpn() has already cleared it.
+                val tunnelUp = newController.isConnected()
+                if (tunnelUp && !isStopping && sessionGeneration == generation) {
+                    isRunning = true
+                    Log.d(TAG, "VPN connection established")
+                } else {
+                    Log.d(TAG, "Connect flow finished without an active tunnel " +
+                            "(connected=$tunnelUp, stopping=$isStopping, gen=$generation/$sessionGeneration)")
+                    // Covers the silent-return cases (network unavailable, state
+                    // guard, superseded flow) so the service does not linger as a
+                    // zombie that refuses the next connect.
+                    if (!isStopping && sessionGeneration == generation) {
+                        stopVpn(disconnectByError = true)
+                    }
+                }
 
             } catch (e: kotlinx.coroutines.CancellationException) {
                 // Connection was canceled (user pressed cancel)
@@ -600,11 +663,13 @@ class SoftEtherVpnService : VpnService() {
                 // terminal, deferred native handle). Idempotent — safe even if
                 // the controller already tore itself down.
                 try {
-                    controller?.destroyResources()
+                    newController.destroyResources()
                 } catch (ce: Exception) {
                     Log.e(TAG, "Error destroying resources on cancel", ce)
                 }
-                controller = null
+                if (controller === newController) {
+                    controller = null
+                }
                 sendConnectionStateBroadcast(STATE_DISCONNECTED)
                 // stopForeground was already done by stopVpn(); make sure the
                 // service itself also stops, or the process lingers with the
@@ -679,6 +744,17 @@ class SoftEtherVpnService : VpnService() {
         // while it runs must not be killed by the stopSelf() below.
         val generation = sessionGeneration
 
+        // Cancel the controller synchronously (non-blocking) *before* any async
+        // cleanup runs. Otherwise a connect flow blocked in native code — or one
+        // about to publish CONNECTED — can win the race and leave an orphaned
+        // TUN behind (VPN key icon stuck in the status bar, and the next
+        // VpnService.establish() returning null).
+        try {
+            currentController?.requestCancel()
+        } catch (e: Exception) {
+            Log.e(TAG, "Error cancelling controller", e)
+        }
+
         // Clean up resources on a background thread WITHOUT calling the
         // blocking graceful disconnect (nativeDisconnect waits for server
         // ACK which can hang).  destroyResources() just frees native memory
@@ -689,6 +765,15 @@ class SoftEtherVpnService : VpnService() {
                     currentController?.destroyResources()
                 } catch (e: Exception) {
                     Log.e(TAG, "Error destroying controller resources", e)
+                }
+                // Safety net: the service-level reference may still hold a live
+                // TUN if the controller never published (or already released) it.
+                // A leaked PFD keeps the VPN key icon up and makes every later
+                // VpnService.establish() return null.
+                try {
+                    currentInterface?.close()
+                } catch (e: Exception) {
+                    Log.e(TAG, "Error closing VPN interface during stop", e)
                 }
             }
             // A connect that arrived while this teardown was running owns the
@@ -703,12 +788,7 @@ class SoftEtherVpnService : VpnService() {
      * Show disconnected notification (dismissable, no action buttons)
      */
     private fun showDisconnectedNotification() {
-        // Intent to reopen the host app when the notification is tapped
-        val contentIntent = buildNotificationContentIntent()
-        val contentPendingIntent = PendingIntent.getActivity(
-            this, 0, contentIntent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
+        val contentPendingIntent = getContentPendingIntent()
 
         val notification = NotificationCompat.Builder(this, NOTIFICATION_CHANNEL_ID)
             .setContentTitle(getString(R.string.softether_vpn_service))
@@ -916,13 +996,49 @@ class SoftEtherVpnService : VpnService() {
         }
     }
 
-    private fun createNotification(content: String, showDisconnectAction: Boolean = true): Notification {
-        // Intent to reopen the host app when the notification is tapped
+    /**
+     * Cheapest possible foreground notification: no PendingIntent, no reflection,
+     * no extra bundle work. Replaced a few lines later by [createNotification].
+     */
+    private fun createStubNotification(): Notification {
+        val builder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            Notification.Builder(this, NOTIFICATION_CHANNEL_ID)
+        } else {
+            @Suppress("DEPRECATION")
+            Notification.Builder(this)
+        }
+        return builder
+            .setSmallIcon(R.drawable.ic_notification)
+            .setContentTitle(getString(R.string.softether_notification_title_notconnect))
+            .setOngoing(true)
+            .setAutoCancel(false)
+            .build()
+    }
+
+    /**
+     * Content PendingIntent is cached: it is rebuilt on every notification update
+     * (once per second while connected) and PendingIntent.getActivity() is a
+     * synchronous binder call into ActivityManagerService. Re-issuing the same
+     * intent every second needlessly competes with AMS — the same AMS calls whose
+     * latency determines whether startForegroundService() meets its deadline.
+     */
+    private fun getContentPendingIntent(): PendingIntent {
+        val target = notificationTargetActivity
+        cachedContentPendingIntent?.let {
+            if (cachedContentPendingIntentTarget === target) return it
+        }
         val contentIntent = buildNotificationContentIntent()
-        val contentPendingIntent = PendingIntent.getActivity(
+        val pendingIntent = PendingIntent.getActivity(
             this, 0, contentIntent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
+        cachedContentPendingIntent = pendingIntent
+        cachedContentPendingIntentTarget = target
+        return pendingIntent
+    }
+
+    private fun createNotification(content: String, showDisconnectAction: Boolean = true): Notification {
+        val contentPendingIntent = getContentPendingIntent()
 
         val notificationTitle = if (!currentSessionName.isNullOrEmpty()) {
             getString(R.string.softether_notification_title, currentSessionName)
@@ -1170,6 +1286,7 @@ class SoftEtherVpnService : VpnService() {
     }
 
     private fun registerNetworkReceiver() {
+        if (networkCallbackRegistered) return
         val cm = ContextCompat.getSystemService(this, ConnectivityManager::class.java)
             ?: return
         // Register with a background Handler so ConnectivityManager's callback
@@ -1191,9 +1308,12 @@ class SoftEtherVpnService : VpnService() {
         } catch (e: Exception) {
             Log.w(TAG, "Could not watch underlying networks", e)
         }
+        networkCallbackRegistered = true
     }
 
     private fun unregisterNetworkReceiver() {
+        if (!networkCallbackRegistered) return
+        networkCallbackRegistered = false
         val cm = ContextCompat.getSystemService(this, ConnectivityManager::class.java)
             ?: return
         try {
@@ -1210,6 +1330,7 @@ class SoftEtherVpnService : VpnService() {
             networkCallbackThread.quitSafely()
         }
     }
+
 
     /**
      * True while the active network is the VPN network this service established.

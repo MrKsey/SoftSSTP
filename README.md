@@ -27,7 +27,7 @@ Material Design 3. It speaks Microsoft SSTP (MS-SSTP) and the SoftEther
 |-------|---------|------|
 | SSTP / PPP / TLS | [kittoku/Open-SSTP-Client](https://github.com/kittoku/Open-SSTP-Client) (MIT) | Original Android SSTP client; the protocol engine comes from it. |
 | Flutter plugin | [NavidShokoufeh/sstp_flutter](https://github.com/NavidShokoufeh/sstp_flutter) (BSD-3-Clause) | Flutter wrapper around that engine. |
-| SoftEther / SSL-VPN | [hoang-rio/SoftEther-Android-Module](https://github.com/hoang-rio/SoftEther-Android-Module) (Apache-2.0) | Vendored SoftEther client (C core, JNI, Kotlin) used by the `softether_flutter` plugin. |
+| SoftEther / SSL-VPN | [hoang-rio/SoftEther-Android-Module](https://github.com/hoang-rio/SoftEther-Android-Module) (GPL-3.0) | Vendored SoftEther client (C core, JNI, Kotlin) used by the `softether_flutter` plugin. |
 | TLS crypto | [OpenSSL](https://www.openssl.org/) (Apache-2.0) | Built from source for the SoftEther client (see `softether_flutter`). |
 | Base app | [CluvexStudio/ZedPass](https://github.com/CluvexStudio/ZedPass) | The project this fork started from. |
 

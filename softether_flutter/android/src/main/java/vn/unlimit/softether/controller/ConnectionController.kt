@@ -115,6 +115,13 @@ class ConnectionController(
     // heuristic before calling nativeDestroy, so a slow TLS read in the connect
     // flow can't race the destroy. Fresh instance per connect flow.
     private var nativeTeardownGate = CountDownLatch(1)
+    // Serializes publication/teardown of the TUN interface + CONNECTED state
+    // against disconnect()/destroyResources(). Only in-memory bookkeeping and a
+    // (fast) PFD close are done under it — never a blocking native call — so a
+    // cancel can never leave an orphaned TUN behind. A leaked TUN is what keeps
+    // the status-bar VPN key up and makes the next VpnService.establish() return
+    // null ("cannot connect to any other server").
+    private val lifecycleLock = Any()
     private val reconnectAttempts = AtomicInteger(0)
     private val connectionMutex = Mutex()
     private var stateMonitorJob: Job? = null
@@ -178,6 +185,10 @@ class ConnectionController(
             onStateChange(value)
         }
 
+    // @Volatile: written by the connect flow and read by disconnect()/
+    // destroyResources() on other threads (interruptNativeConnect), so the
+    // handle must be published before it can be interrupted.
+    @Volatile
     private var nativeHandle: Long = 0
     private var vpnInterface: ParcelFileDescriptor? = null
     private var tunTerminal: TunTerminal? = null
@@ -201,14 +212,30 @@ class ConnectionController(
         }
     }
 
-    private fun interruptNativeConnection() {
+    /**
+     * Mark this controller cancelled immediately (non-blocking, any thread).
+     * The service calls this before its async cleanup so a connect flow that is
+     * about to publish CONNECTED sees the cancel and backs out instead of
+     * leaving a live TUN behind.
+     */
+    fun requestCancel() {
+        isCancelled.set(true)
+        client.externalHandle = 0
+    }
+
+    /**
+     * Interrupt a connect flow blocked inside nativeConnectWithHub *without*
+     * freeing the handle it owns. shutdown() on the sockets makes the blocking
+     * SSL_read/SSL_write return; the connect flow then unwinds and destroys the
+     * handle itself.
+     */
+    private fun interruptNativeConnect() {
         val handle = nativeHandle
-        if (handle != 0L) {
-            try {
-                client.nativeDisconnect(handle)
-            } catch (e: Exception) {
-                Log.e(TAG, "Error interrupting native connection", e)
-            }
+        if (handle == 0L) return
+        try {
+            client.nativeForceCloseSocket(handle)
+        } catch (e: Exception) {
+            Log.e(TAG, "Error force-closing native socket", e)
         }
     }
 
@@ -228,8 +255,11 @@ class ConnectionController(
 
         connectionMutex.withLock {
             if (isCancelled.get()) {
+                // Throw instead of returning: a silent return made the caller
+                // believe the tunnel was up (SoftEtherVpnService then set
+                // isRunning = true and swallowed every later connect).
                 Log.w(TAG, "Connection cancelled, not starting")
-                return
+                throw CancellationException("Connection cancelled by user")
             }
             
             if (currentState != ConnectionState.DISCONNECTED && currentState != ConnectionState.ERROR) {
@@ -245,7 +275,7 @@ class ConnectionController(
                 // failing with "network unavailable": the tunnel comes up by itself
                 // once a network appears.
                 waitForNetwork()
-                if (isCancelled.get()) return
+                if (isCancelled.get()) throw CancellationException("Connection cancelled by user")
 
                 try {
                     performConnect()
@@ -253,8 +283,11 @@ class ConnectionController(
                     return
                 } catch (e: Exception) {
                     if (isCancelled.get()) {
+                        // Propagate the cancellation so the service runs its
+                        // cancel path (destroy + DISCONNECTED) instead of
+                        // treating this as a completed connect.
                         Log.d(TAG, "Connection cancelled, not retrying")
-                        return
+                        throw CancellationException("Connection cancelled by user")
                     }
 
                     if (reconnectAttempts.incrementAndGet() < MAX_RECONNECT_ATTEMPTS) {
@@ -472,7 +505,12 @@ class ConnectionController(
         lastLoggedAdditionalAttempts = -1
         lastLinkStatsLogAtMs = 0L
         currentState = ConnectionState.CONNECTING
-        isCancelled.set(false)
+        // Deliberately do NOT clear isCancelled here: connect() already rejected
+        // a cancelled controller, and clearing it would erase a cancel that lands
+        // between that check and the blocking native call — the exact race that
+        // used to publish a TUN (and CONNECTED) after the user pressed cancel.
+        // Paths that legitimately revive a controller (reconnect) clear it
+        // themselves before calling in.
 
         // Single-owner teardown: while this connect flow is alive, ONLY this
         // function destroys the native handle. disconnect()/destroyResources()
@@ -603,6 +641,12 @@ class ConnectionController(
                 "encrypt=${config.useEncrypt} qos=${config.qos}")
         // Build client info (rudpPort will be filled in by native code during RUDP init)
         val clientInfo = buildClientInfo(0)
+        // Last chance to honour a cancel before entering the blocking native
+        // call. The native side has its own abort flag, but it is cleared when
+        // the connect starts, so cancel before that point here.
+        if (isCancelled.get()) {
+            throw CancellationException("Connection cancelled by user")
+        }
         val result = try {
             client.nativeConnectWithHub(
                 nativeHandle,
@@ -708,45 +752,70 @@ class ConnectionController(
             throw CancellationException("Connection cancelled by user")
         }
 
-        val dhcpConfig: ConnectionConfig?
-        if (dhcpResult != null) {
-            Log.d(TAG, "DHCP success: IP=${dhcpResult.assignedIp}/${dhcpResult.prefixLength} " +
-                    "GW=${dhcpResult.gateway} DNS=${dhcpResult.dnsServer} DNS2=${dhcpResult.dnsServer2}")
-            SoftEtherLog.append(
-                "DHCP",
-                "Lease: IP=${dhcpResult.assignedIp}/${dhcpResult.prefixLength} " +
-                    "GW=${dhcpResult.gateway} DNS=${dhcpResult.dnsServer} DNS2=${dhcpResult.dnsServer2}"
-            )
-            assignedLocalIp = dhcpResult.assignedIp
-            // Update config with DHCP-assigned values
-            dhcpConfig = config.copy(
-                localAddress = dhcpResult.assignedIp,
-                prefixLength = dhcpResult.prefixLength,
-                dnsServer = if (dhcpResult.dnsServer != "0.0.0.0") dhcpResult.dnsServer else config.dnsServer,
-                secondaryDnsServer = if (dhcpResult.dnsServer2 != "0.0.0.0") dhcpResult.dnsServer2 else config.secondaryDnsServer
-            )
-            vpnInterface = service.establishVpnInterface(dhcpConfig)
-                ?: throw Exception("Failed to establish VPN interface")
-        } else {
-            Log.w(TAG, "DHCP failed, falling back to hardcoded IP config")
-            SoftEtherLog.append("DHCP", "No lease received — falling back to static config ${config.localAddress}")
-            assignedLocalIp = config.localAddress
-            vpnInterface = service.establishVpnInterface(config)
-                ?: throw Exception("Failed to establish VPN interface")
+        // DHCP is the only source of our virtual IP. Without it the tunnel has
+        // no reachable address (native conn->assigned_ip stays 0 and ARP replies
+        // are suppressed), so the session would "connect" yet carry no traffic.
+        // Fail hard instead of masking it with the hardcoded placeholder IP and
+        // reporting a bogus CONNECTED.
+        if (dhcpResult == null || dhcpResult.assignedIp == "0.0.0.0") {
+            Log.e(TAG, "DHCP failed: server assigned no usable IP — failing connection")
+            SoftEtherLog.append("DHCP", "No usable lease received — failing connection")
+            throw Exception("DHCP failed: no IP address assigned by server")
         }
 
-        // Now that we have an IP and VPN interface, transition to CONNECTED
-        currentState = ConnectionState.CONNECTED
-        resetTrafficPublishing(publishSnapshot = true)
-        SoftEtherLog.append("PHASE", "Connected — data path started (assigned IP $assignedLocalIp)")
+        Log.d(TAG, "DHCP success: IP=${dhcpResult.assignedIp}/${dhcpResult.prefixLength} " +
+                "GW=${dhcpResult.gateway} DNS=${dhcpResult.dnsServer} DNS2=${dhcpResult.dnsServer2}")
+        SoftEtherLog.append(
+            "DHCP",
+            "Lease: IP=${dhcpResult.assignedIp}/${dhcpResult.prefixLength} " +
+                "GW=${dhcpResult.gateway} DNS=${dhcpResult.dnsServer} DNS2=${dhcpResult.dnsServer2}"
+        )
+        assignedLocalIp = dhcpResult.assignedIp
+        // Update config with DHCP-assigned values
+        val dhcpConfig = config.copy(
+            localAddress = dhcpResult.assignedIp,
+            prefixLength = dhcpResult.prefixLength,
+            dnsServer = if (dhcpResult.dnsServer != "0.0.0.0") dhcpResult.dnsServer else config.dnsServer,
+            secondaryDnsServer = if (dhcpResult.dnsServer2 != "0.0.0.0") dhcpResult.dnsServer2 else config.secondaryDnsServer
+        )
+        val pfd = service.establishVpnInterface(dhcpConfig)
+            ?: throw Exception("Failed to establish VPN interface")
+
+        // Publish the tunnel only if no disconnect landed while we were building
+        // it. Serialized with disconnect()/destroyResources() so a cancel can
+        // never leave an orphaned TUN (stuck VPN key icon + every later
+        // VpnService.establish() returning null).
+        synchronized(lifecycleLock) {
+            if (isCancelled.get()) {
+                Log.d(TAG, "Connection cancelled before publishing TUN, closing it")
+                try {
+                    pfd.close()
+                } catch (e: Exception) {
+                    Log.e(TAG, "Error closing orphaned VPN interface", e)
+                }
+                throw CancellationException("Connection cancelled by user")
+            }
+            vpnInterface = pfd
+            // Now that we have an IP and VPN interface, transition to CONNECTED
+            currentState = ConnectionState.CONNECTED
+            resetTrafficPublishing(publishSnapshot = true)
+            SoftEtherLog.append("PHASE", "Connected — data path started (assigned IP $assignedLocalIp)")
+
+            // Start data forwarding loops
+            startDataForwarding()
+
+            // Start statistics logging
+            startStatisticsLogging()
+        }
         // Log the negotiated session state (connection count, TLS, server flags).
         logSessionInfo(force = true)
 
-        // Start data forwarding loops
-        startDataForwarding()
-
-        // Start statistics logging
-        startStatisticsLogging()
+        // A cancel can land right after the block above released the lock (the
+        // teardown then already closed the TUN). Bail out so the native handle
+        // is torn down by performConnect() instead of lingering.
+        if (isCancelled.get()) {
+            throw CancellationException("Connection cancelled by user")
+        }
     }
 
     /**
@@ -782,8 +851,7 @@ class ConnectionController(
         Log.d(TAG, "Disconnecting VPN")
         // Capture the end-of-session summary before the native handle is freed.
         logSessionEnd("Disconnected")
-        isCancelled.set(true)
-        client.externalHandle = 0
+        requestCancel()
 
         // Use mutex to prevent race with connect(); tryLock keeps disconnect()
         // non-blocking so it stays responsive on the calling thread.
@@ -802,6 +870,7 @@ class ConnectionController(
                 // session + poisoned state for every later connect attempt).
                 if (isConnectInFlight()) {
                     Log.w(TAG, "Connect in flight - deferring native teardown to connect flow")
+                    interruptNativeConnect()
                 } else if (nativeHandle != 0L) {
                     teardownNativeConnection()
                 }
@@ -809,32 +878,40 @@ class ConnectionController(
                 connectionMutex.unlock()
             }
         } else {
-            // connect() holds the mutex; native teardown stays owned by the
-            // connect flow via its connectInFlight guarantee.
-            Log.w(TAG, "Connect in progress, skipping mutex-protected native teardown")
+            // connect() holds the mutex because its coroutine is blocked inside
+            // nativeConnectWithHub. Freeing the handle here would deadlock on
+            // connect_mutex (or free it under the connect thread), so only
+            // interrupt the sockets: that is what actually unblocks the hanging
+            // SSL_read/SSL_write. The connect flow destroys the handle itself
+            // as soon as the native call returns.
+            Log.w(TAG, "Connect in progress - interrupting native connect, teardown deferred")
+            interruptNativeConnect()
         }
 
-        // Stop TunTerminal first to avoid reading from closed interface
-        try {
-            tunTerminal?.stop()
-        } catch (e: Exception) {
-            Log.e(TAG, "Error stopping TunTerminal", e)
+        synchronized(lifecycleLock) {
+            // Stop TunTerminal first to avoid reading from closed interface
+            try {
+                tunTerminal?.stop()
+            } catch (e: Exception) {
+                Log.e(TAG, "Error stopping TunTerminal", e)
+            }
+            tunTerminal = null
+
+            // Close VPN interface
+            try {
+                vpnInterface?.close()
+            } catch (e: Exception) {
+                Log.e(TAG, "Error closing VPN interface", e)
+            }
+            vpnInterface = null
+
+            currentState = ConnectionState.DISCONNECTED
         }
-        tunTerminal = null
-        
-        // Close VPN interface
-        try {
-            vpnInterface?.close()
-        } catch (e: Exception) {
-            Log.e(TAG, "Error closing VPN interface", e)
-        }
-        vpnInterface = null
 
         // Don't call scope.cancel() — it permanently kills the scope, making reconnect impossible.
         // The isCancelled flag (set above) causes all data forwarding loops, keepalive,
         // and statistics logging to exit naturally via their while-loop conditions.
 
-        currentState = ConnectionState.DISCONNECTED
         Log.d(TAG, "VPN disconnected. Stats: sent=${bytesSent.get()} bytes (${packetsSent.get()} pkts), " +
                 "received=${bytesReceived.get()} bytes (${packetsReceived.get()} pkts)")
     }
@@ -868,35 +945,35 @@ class ConnectionController(
         // the end-of-session summary has to be captured before the handle dies —
         // otherwise the log shows a session that starts and never ends.
         logSessionEnd("Session stopped")
-        isCancelled.set(true)
-        client.externalHandle = 0
+        requestCancel()
 
-        // Stop TunTerminal first to avoid reading from closed interface
-        try {
-            tunTerminal?.stop()
-        } catch (e: Exception) {
-            Log.e(TAG, "Error stopping TunTerminal", e)
+        synchronized(lifecycleLock) {
+            // Stop TunTerminal first to avoid reading from closed interface
+            try {
+                tunTerminal?.stop()
+            } catch (e: Exception) {
+                Log.e(TAG, "Error stopping TunTerminal", e)
+            }
+            tunTerminal = null
+
+            // Close VPN interface
+            try {
+                vpnInterface?.close()
+            } catch (e: Exception) {
+                Log.e(TAG, "Error closing VPN interface", e)
+            }
+            vpnInterface = null
         }
-        tunTerminal = null
 
-        // Close VPN interface
-        try {
-            vpnInterface?.close()
-        } catch (e: Exception) {
-            Log.e(TAG, "Error closing VPN interface", e)
-        }
-        vpnInterface = null
-
-        // Force-close sockets to interrupt any blocking nativeConnectWithHub
-        // that may be holding connect_mutex.  This makes softether_connect_with_hub
-        // return with an error so softether_destroy can proceed without deadlock.
-        // If a connect flow is in flight, DEFER native teardown entirely: a
-        // force-close + 200ms sleep is not enough (the connect retries on new
-        // sockets / NAT-T), and destroying here frees the connection under the
-        // connect thread. The connect flow tears the handle down itself as soon
-        // as nativeConnectWithHub returns.
+        // Force-close sockets to interrupt any blocking nativeConnectWithHub /
+        // doDhcp that may be holding connect_mutex. Without this the module stays
+        // busy for the whole connect timeout after a cancel, so the next connect
+        // to another server looks stuck. If a connect flow is in flight, DEFER
+        // the destroy itself: the handle belongs to that flow, which frees it as
+        // soon as the interrupted native call returns.
         if (isConnectInFlight()) {
-            Log.w(TAG, "Connect in flight - deferring native destroy to connect flow")
+            Log.w(TAG, "Connect in flight - interrupting native connect, destroy deferred to connect flow")
+            interruptNativeConnect()
             return
         }
 
@@ -1122,6 +1199,13 @@ class ConnectionController(
         }
 
         try {
+            // A user cancel may already be in flight. Never revive a cancelled
+            // controller: clearing isCancelled here would reconnect a tunnel the
+            // user just tore down (and could re-publish a TUN after teardown).
+            if (isCancelled.get()) {
+                Log.d(TAG, "Reconnect skipped: controller cancelled")
+                return
+            }
             // This flow owns the native lifecycle from here on, so raise
             // connectInFlight before the first handle exists: the flow blocks
             // inside nativeConnectWithHub, and without the flag
@@ -1129,7 +1213,6 @@ class ConnectionController(
             // nativeHandle != 0 and destroy the connection under the blocked
             // reconnect thread (use-after-free crash inside
             // softether_protocol_login / ssl_write). Cleared in the finally below.
-            isCancelled.set(false)
             connectInFlight.set(true)
             nativeTeardownGate = CountDownLatch(1)
 
@@ -1221,20 +1304,22 @@ class ConnectionController(
      * native handle — before a reconnect attempt builds a new one.
      */
     private fun tearDownForReconnect() {
-        // Stop TunTerminal first, so nothing keeps reading from the stale fd.
-        try {
-            tunTerminal?.stop()
-        } catch (e: Exception) {
-            Log.e(TAG, "Error stopping TunTerminal during reconnect", e)
-        }
-        tunTerminal = null
+        synchronized(lifecycleLock) {
+            // Stop TunTerminal first, so nothing keeps reading from the stale fd.
+            try {
+                tunTerminal?.stop()
+            } catch (e: Exception) {
+                Log.e(TAG, "Error stopping TunTerminal during reconnect", e)
+            }
+            tunTerminal = null
 
-        try {
-            vpnInterface?.close()
-        } catch (e: Exception) {
-            Log.e(TAG, "Error closing VPN interface during reconnect", e)
+            try {
+                vpnInterface?.close()
+            } catch (e: Exception) {
+                Log.e(TAG, "Error closing VPN interface during reconnect", e)
+            }
+            vpnInterface = null
         }
-        vpnInterface = null
 
         val handle = nativeHandle
         nativeHandle = 0
@@ -1363,6 +1448,12 @@ class ConnectionController(
         // Connect to server (TLS + protocol + auth + session)
         startNativeStateMonitor()
         val reconnectClientInfo = buildClientInfo(0)
+        // Last chance to honour a cancel before entering the blocking native
+        // call (the native abort flag is cleared when the connect starts).
+        if (isCancelled.get()) {
+            stopNativeStateMonitor()
+            throw CancellationException("Connection cancelled by user")
+        }
         val result = try {
             client.nativeConnectWithHub(
                 nativeHandle,
@@ -1432,23 +1523,23 @@ class ConnectionController(
         // Perform DHCP over the new tunnel
         Log.d(TAG, "Starting DHCP over reconnected tunnel...")
         val dhcpResult = client.doDhcp(nativeHandle)
-        if (dhcpResult != null) {
-            Log.d(TAG, "DHCP success on reconnect: IP=${dhcpResult.assignedIp}/${dhcpResult.prefixLength}")
-            assignedLocalIp = dhcpResult.assignedIp
-            val dhcpConfig = config.copy(
-                localAddress = dhcpResult.assignedIp,
-                prefixLength = dhcpResult.prefixLength,
-                dnsServer = if (dhcpResult.dnsServer != "0.0.0.0") dhcpResult.dnsServer else config.dnsServer,
-                secondaryDnsServer = if (dhcpResult.dnsServer2 != "0.0.0.0") dhcpResult.dnsServer2 else config.secondaryDnsServer
-            )
-            vpnInterface = service.establishVpnInterface(dhcpConfig)
-                ?: throw Exception("Failed to establish VPN interface during reconnect")
-        } else {
-            Log.w(TAG, "DHCP failed on reconnect, falling back to hardcoded config")
-            assignedLocalIp = config.localAddress
-            vpnInterface = service.establishVpnInterface(config)
-                ?: throw Exception("Failed to establish VPN interface during reconnect")
+        // No usable IP means the tunnel cannot carry traffic — fail the
+        // reconnect rather than report a bogus CONNECTED on the placeholder IP.
+        if (dhcpResult == null || dhcpResult.assignedIp == "0.0.0.0") {
+            Log.e(TAG, "DHCP failed on reconnect: server assigned no usable IP")
+            SoftEtherLog.append("DHCP", "No usable lease on reconnect — failing")
+            throw Exception("DHCP failed on reconnect: no IP address assigned by server")
         }
+        Log.d(TAG, "DHCP success on reconnect: IP=${dhcpResult.assignedIp}/${dhcpResult.prefixLength}")
+        assignedLocalIp = dhcpResult.assignedIp
+        val dhcpConfig = config.copy(
+            localAddress = dhcpResult.assignedIp,
+            prefixLength = dhcpResult.prefixLength,
+            dnsServer = if (dhcpResult.dnsServer != "0.0.0.0") dhcpResult.dnsServer else config.dnsServer,
+            secondaryDnsServer = if (dhcpResult.dnsServer2 != "0.0.0.0") dhcpResult.dnsServer2 else config.secondaryDnsServer
+        )
+        val pfd = service.establishVpnInterface(dhcpConfig)
+            ?: throw Exception("Failed to establish VPN interface during reconnect")
 
         // Protect the sockets again now that the VPN interface exists. The
         // protect call made while connecting returned false: with the previous
@@ -1460,11 +1551,23 @@ class ConnectionController(
         // following rebuild.
         protectAdditionalSockets()
 
-        // Transition to CONNECTED and restart data forwarding
-        currentState = ConnectionState.CONNECTED
-        resetTrafficPublishing(publishSnapshot = true)
-        startDataForwarding()
-        startStatisticsLogging()
+        // Transition to CONNECTED and restart data forwarding. Guarded so a
+        // user disconnect racing the reconnect never leaves a live TUN.
+        synchronized(lifecycleLock) {
+            if (isCancelled.get()) {
+                try {
+                    pfd.close()
+                } catch (e: Exception) {
+                    Log.e(TAG, "Error closing orphaned VPN interface", e)
+                }
+                throw CancellationException("Connection cancelled by user")
+            }
+            vpnInterface = pfd
+            currentState = ConnectionState.CONNECTED
+            resetTrafficPublishing(publishSnapshot = true)
+            startDataForwarding()
+            startStatisticsLogging()
+        }
     }
 
     /**

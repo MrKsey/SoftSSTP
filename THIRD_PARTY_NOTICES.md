@@ -48,18 +48,19 @@ Copyright 2024 Hoang Rio (hoang-rio)
 
 The vendored SoftEther client in `softether_flutter` comes from
 [hoang-rio/SoftEther-Android-Module](https://github.com/hoang-rio/SoftEther-Android-Module)
-and is licensed under the Apache License, Version 2.0. The copy is modified for
-SoftSSTP. The license text is in
-[`softether_flutter/LICENSE`](softether_flutter/LICENSE) and the attribution in
-[`softether_flutter/NOTICE`](softether_flutter/NOTICE).
+and is licensed under the GNU General Public License, version 3 (GPLv3). The
+copy is modified for SoftSSTP. The license text is in
+[`softether_flutter/LICENSE`](softether_flutter/LICENSE) and
+[`softether_flutter/LICENSE.GPLv3.txt`](softether_flutter/LICENSE.GPLv3.txt);
+the attribution is in [`softether_flutter/NOTICE`](softether_flutter/NOTICE).
 
 ## OpenSSL
 
 Copyright The OpenSSL Project Authors
 
 OpenSSL is built from source for the SoftEther client and is licensed under the
-Apache License, Version 2.0. The submodule is pinned in `.gitmodules`; the
-license text is in
+Apache License, Version 2.0. The submodule is pinned in `.gitmodules` to the
+OpenSSL 3.5.10 LTS release; the license text is in
 [`softether_flutter/android/src/main/cpp/openssl/LICENSE.txt`](softether_flutter/android/src/main/cpp/openssl/LICENSE.txt).
 
 ## Flutter

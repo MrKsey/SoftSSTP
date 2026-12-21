@@ -1,0 +1,1 @@
+SoftEther: failed DHCP aborts the connection instead of using a placeholder IP, cancelling a hanging connect no longer leaves the service stuck, and the foreground notification appears right away. Updated OpenSSL to 3.5.10 LTS, Flutter to 3.50.3 and dependencies; SoftEther module is now GPL-3.0.

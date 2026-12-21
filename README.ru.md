@@ -27,7 +27,7 @@
 |------|--------|------|
 | SSTP / PPP / TLS | [kittoku/Open-SSTP-Client](https://github.com/kittoku/Open-SSTP-Client) (MIT) | Исходный Android-клиент SSTP, отсюда взят движок протокола. |
 | Плагин Flutter | [NavidShokoufeh/sstp_flutter](https://github.com/NavidShokoufeh/sstp_flutter) (BSD-3-Clause) | Flutter-обёртка над этим движком. |
-| SoftEther / SSL-VPN | [hoang-rio/SoftEther-Android-Module](https://github.com/hoang-rio/SoftEther-Android-Module) (Apache-2.0) | Встроенный в проект клиент SoftEther (ядро на C, JNI, Kotlin) для плагина `softether_flutter`. |
+| SoftEther / SSL-VPN | [hoang-rio/SoftEther-Android-Module](https://github.com/hoang-rio/SoftEther-Android-Module) (GPL-3.0) | Встроенный в проект клиент SoftEther (ядро на C, JNI, Kotlin) для плагина `softether_flutter`. |
 | Криптография TLS | [OpenSSL](https://www.openssl.org/) (Apache-2.0) | Собирается из исходников для клиента SoftEther (см. `softether_flutter`). |
 | Базовое приложение | [CluvexStudio/ZedPass](https://github.com/CluvexStudio/ZedPass) | Проект, с которого начался форк. |
 

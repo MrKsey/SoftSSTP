@@ -1,6 +1,6 @@
 [submodule "softether_flutter/android/src/main/cpp/openssl"]
 	path = softether_flutter/android/src/main/cpp/openssl
 	url = https://github.com/openssl/openssl.git
-	# Pinned to the OpenSSL release the vendored SoftEther client was built
-	# against (3.6.5). Cloned shallow to keep checkouts small.
+	# Pinned to the OpenSSL 3.5.10 LTS release (3.5 is supported until 2030).
+	# Cloned shallow to keep checkouts small.
 	shallow = true
