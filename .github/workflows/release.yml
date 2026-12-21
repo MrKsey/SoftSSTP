@@ -118,6 +118,30 @@ jobs:
           echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
           echo "Resolved: version=${VERSION} build=${BUILD} tag=${TAG}"
 
+      - name: Extract release notes
+        shell: bash
+        run: |
+          set -euo pipefail
+          VERSION="${{ steps.version.outputs.version }}"
+          NOTES=$(awk -v ver="$VERSION" '
+            $0 ~ "^## \\[?" ver "\\]?([[:space:]]|$)" { found = 1; next }
+            found && /^## / { exit }
+            found { print }
+          ' CHANGELOG.md)
+          PREV=$(git describe --tags --abbrev=0 --match 'v*' 'HEAD^' 2>/dev/null || true)
+          {
+            if [ -n "${NOTES}" ]; then
+              printf '%s\n\n' "${NOTES}"
+            else
+              echo "::warning::No CHANGELOG.md section for ${VERSION}."
+            fi
+            if [ -n "${PREV}" ]; then
+              printf '**Full Changelog**: https://github.com/MrKsey/SoftSSTP/compare/%s...%s\n' "${PREV}" "${{ steps.version.outputs.tag }}"
+            fi
+          } > release-notes.md
+          echo "Release notes:"
+          cat release-notes.md
+
       - name: Restore signing keystore
         working-directory: SoftSSTP/android
         shell: bash
@@ -177,7 +201,7 @@ jobs:
           tag_name: ${{ steps.version.outputs.tag }}
           name: SoftSSTP ${{ steps.version.outputs.version }}
           files: SoftSSTP/out/SoftSSTP-*.apk
-          generate_release_notes: true
+          body_path: release-notes.md
           draft: false
           prerelease: false
         env:
