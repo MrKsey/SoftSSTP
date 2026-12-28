@@ -248,6 +248,22 @@ class SoftEtherClient {
         }
     }
 
+    /** Override the TLS SNI for the next handshake (null = use the host name). */
+    fun setSni(sni: String?) {
+        val handle = activeHandle()
+        if (handle != 0L) {
+            nativeSetSni(handle, sni)
+        }
+    }
+
+    /** Extra PEM CA directory loaded when certificate verification is enabled. */
+    fun setCaDir(dir: String?) {
+        val handle = activeHandle()
+        if (handle != 0L) {
+            nativeSetCaDir(handle, dir)
+        }
+    }
+
     // Native methods
     external fun nativeCreate(): Long
     external fun nativeDestroy(handle: Long)
@@ -304,6 +320,8 @@ class SoftEtherClient {
     external fun nativeGetLinkStats(handle: Long): LongArray?
     external fun nativeGetLastLinkError(handle: Long): String?
     external fun nativeGetLastTlsError(handle: Long): String?
+    external fun nativeSetSni(handle: Long, sni: String?)
+    external fun nativeSetCaDir(handle: Long, dir: String?)
     external fun nativeGetAllSocketFds(handle: Long): IntArray?
     external fun nativeForceCloseSocket(handle: Long)
     external fun nativeGetClientMac(handle: Long): ByteArray?
@@ -361,6 +379,8 @@ class SoftEtherClient {
         const val OPTION_UDP_ONLY = 5
         const val OPTION_IDLE_POLL_MS = 6
         const val OPTION_VERIFY_CERT = 7
+        const val OPTION_VERIFY_HOST = 8
+        const val OPTION_TLS_VERSION = 9
 
         private fun intToIpString(ip: Int): String {
             return "${(ip ushr 24) and 0xFF}.${(ip ushr 16) and 0xFF}.${(ip ushr 8) and 0xFF}.${ip and 0xFF}"

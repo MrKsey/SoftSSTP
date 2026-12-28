@@ -593,6 +593,38 @@ JNIEXPORT jstring JNICALL Java_vn_unlimit_softether_client_SoftEtherClient_nativ
     return (*env)->NewStringUTF(env, detail);
 }
 
+// Override the TLS SNI for the next handshake. Null clears the override.
+JNIEXPORT void JNICALL Java_vn_unlimit_softether_client_SoftEtherClient_nativeSetSni(
+    JNIEnv *env, jobject thiz, jlong handle, jstring sni) {
+    if (handle == 0) return;
+    softether_connection_t* conn = (softether_connection_t*)handle;
+    if (sni == NULL) {
+        softether_set_sni(conn, NULL);
+        return;
+    }
+    const char* str = (*env)->GetStringUTFChars(env, sni, NULL);
+    if (str != NULL) {
+        softether_set_sni(conn, str);
+        (*env)->ReleaseStringUTFChars(env, sni, str);
+    }
+}
+
+// Extra PEM CA directory loaded when certificate verification is enabled.
+JNIEXPORT void JNICALL Java_vn_unlimit_softether_client_SoftEtherClient_nativeSetCaDir(
+    JNIEnv *env, jobject thiz, jlong handle, jstring dir) {
+    if (handle == 0) return;
+    softether_connection_t* conn = (softether_connection_t*)handle;
+    if (dir == NULL) {
+        softether_set_ca_dir(conn, NULL);
+        return;
+    }
+    const char* str = (*env)->GetStringUTFChars(env, dir, NULL);
+    if (str != NULL) {
+        softether_set_ca_dir(conn, str);
+        (*env)->ReleaseStringUTFChars(env, dir, str);
+    }
+}
+
 // Per-link traffic split. Returns long[2*(MAX_SE_CONNECTIONS+1)]:
 //   [0 .. MAX]                    -> tx bytes per link (0 = primary, i+1 = slot i)
 //   [MAX+1 .. 2*MAX+1]            -> rx bytes per link
@@ -729,8 +761,14 @@ JNIEXPORT void JNICALL Java_vn_unlimit_softether_client_SoftEtherClient_nativeSe
             conn->idle_poll_ms = (int)value;
             LOGD("Set idle poll to %d ms", conn->idle_poll_ms);
             break;
-        case 7: // OPTION_VERIFY_CERT — verify the server TLS certificate
+        case 7: // OPTION_VERIFY_CERT — verify the server TLS certificate chain
             softether_set_verify_cert(conn, value != 0 ? 1 : 0);
+            break;
+        case 8: // OPTION_VERIFY_HOST — verify the certificate hostname/IP
+            softether_set_verify_host(conn, value != 0 ? 1 : 0);
+            break;
+        case 9: // OPTION_TLS_VERSION — select the TLS version range
+            softether_set_tls_version(conn, (int)value);
             break;
         default:
             LOGE("Unknown option: %d", option);

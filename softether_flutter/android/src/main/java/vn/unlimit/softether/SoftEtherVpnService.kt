@@ -880,28 +880,31 @@ class SoftEtherVpnService : VpnService() {
         // IPv6 tunnel: unique per-install ULA address, full default route, public DNS
         // Multiple clients must not share the same ULA — derive a stable unique one.
         // Never let IPv6 address setup take down the whole tunnel on a bad value.
-        val localV6 = try {
-            if (config.localAddressV6.isBlank() || config.localAddressV6 == "fd00::2") {
-                deriveUniqueLocalAddressV6()
-            } else {
-                config.localAddressV6
-            }
-        } catch (e: Exception) {
-            Log.w(TAG, "IPv6 ULA derivation failed, skipping IPv6 address", e)
-            ""
-        }
-        if (localV6.isNotEmpty()) {
-            try {
-                builder.addAddress(localV6, config.prefixLengthV6)
+        // The profile's IPv6 switch (shared with SSTP) controls this block.
+        if (config.ipv6Enabled) {
+            val localV6 = try {
+                if (config.localAddressV6.isBlank() || config.localAddressV6 == "fd00::2") {
+                    deriveUniqueLocalAddressV6()
+                } else {
+                    config.localAddressV6
+                }
             } catch (e: Exception) {
-                Log.w(TAG, "Invalid IPv6 ULA, skipping: $localV6", e)
+                Log.w(TAG, "IPv6 ULA derivation failed, skipping IPv6 address", e)
+                ""
             }
-        }
-        if (config.dnsServerV6.isNotEmpty()) {
-            builder.addDnsServer(config.dnsServerV6)
-        }
-        config.routesV6.forEach { route ->
-            builder.addRoute(route.address, route.prefixLength)
+            if (localV6.isNotEmpty()) {
+                try {
+                    builder.addAddress(localV6, config.prefixLengthV6)
+                } catch (e: Exception) {
+                    Log.w(TAG, "Invalid IPv6 ULA, skipping: $localV6", e)
+                }
+            }
+            if (config.dnsServerV6.isNotEmpty()) {
+                builder.addDnsServer(config.dnsServerV6)
+            }
+            config.routesV6.forEach { route ->
+                builder.addRoute(route.address, route.prefixLength)
+            }
         }
 
         // Split tunnelling. The Android builder forbids mixing allowed and

@@ -16,6 +16,9 @@ extern "C" {
 #define CLIENT_AUTHTYPE_ANONYMOUS       0
 #define CLIENT_AUTHTYPE_PASSWORD        1
 #define CLIENT_AUTHTYPE_PLAIN_PASSWORD  2
+// forced_auth_type uses 0 as the "auto-detect" sentinel, so an explicit
+// Anonymous selection from the profile is passed as this value instead.
+#define CLIENT_AUTHTYPE_ANONYMOUS_FORCED 3
 
 // Real SoftEther data channel constants
 #define KEEP_ALIVE_MAGIC        0xFFFFFFFF
@@ -60,6 +63,9 @@ static inline uint64_t softether_tick_ms(void) {
 // from ERR_TLS_HANDSHAKE so the caller can fail fast instead of retrying the
 // same server over every transport and reporting a generic handshake error.
 #define ERR_CERT_VERIFY         8
+// The certificate chain verified, but the certificate does not match the
+// connected hostname/IP (Verify Hostname is on).
+#define ERR_HOST_VERIFY         9
 #define ERR_UNKNOWN             99
 
 // Connection state
@@ -206,9 +212,19 @@ typedef struct softether_connection {
     int use_ssl_data;  // 1 = SSL for data, 0 = raw TCP
     int session_established;    // 1 if Welcome PACK was parsed successfully
     int forced_auth_type;  // 0=auto-detect, 1=hashed password, 2=plain password (RADIUS)
-    // 1 = verify the server TLS certificate (chain + hostname) against the
-    // system CA store; 0 = trust any certificate (default, self-signed VPN Gate).
+    // 1 = verify the server TLS certificate chain against the system CA store
+    // (and imported CAs); 0 = trust any certificate (default, self-signed VPN
+    // Gate).
     int verify_cert;
+    // 1 = require the certificate to match the connected hostname/IP. Works
+    // independently of verify_cert.
+    int verify_host;
+    // TLS version selection (SSL_TLS_VERSION_* from softether_crypto.h).
+    int tls_version;
+    // Optional SNI override (empty = use the connect hostname).
+    char sni_override[256];
+    // Optional extra PEM CA directory imported through Add Certificate.
+    char ca_dir[512];
     // Last TLS failure detail (OpenSSL reason / certificate verify error),
     // copied out to the UI log so the user sees why the handshake failed.
     char last_tls_error[256];
@@ -480,8 +496,21 @@ int softether_reconnect(softether_connection_t* conn);
 // Set authentication type explicitly (use CLIENT_AUTHTYPE_* constants; 0=auto)
 void softether_set_auth_type(softether_connection_t* conn, int auth_type);
 
-// Enable/disable TLS certificate verification for this connection.
+// Enable/disable TLS certificate chain verification for this connection.
 void softether_set_verify_cert(softether_connection_t* conn, int verify);
+
+// Enable/disable hostname/IP verification for this connection (independent of
+// the chain check).
+void softether_set_verify_host(softether_connection_t* conn, int verify);
+
+// Select the TLS version (SSL_TLS_VERSION_* constants; 0 = AUTO, TLS 1.0-1.3).
+void softether_set_tls_version(softether_connection_t* conn, int version);
+
+// Override the SNI sent during the TLS handshake (NULL/empty = use hostname).
+void softether_set_sni(softether_connection_t* conn, const char* sni);
+
+// Directory with extra PEM CA certificates (NULL/empty = system trust only).
+void softether_set_ca_dir(softether_connection_t* conn, const char* dir);
 
 // Human-readable detail of the last TLS handshake failure, or "" if none.
 const char* softether_get_last_tls_error(softether_connection_t* conn);

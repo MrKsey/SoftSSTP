@@ -12,6 +12,7 @@ import android.os.PowerManager
 import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.documentfile.provider.DocumentFile
 import androidx.preference.PreferenceManager
 import com.example.sstp_flutter.preference.OscPrefKey
 import com.example.sstp_flutter.preference.accessor.getBooleanPrefValue
@@ -37,6 +38,17 @@ import io.flutter.plugin.common.MethodChannel
 import io.flutter.plugin.common.MethodChannel.MethodCallHandler
 import io.flutter.plugin.common.MethodChannel.Result
 import io.flutter.plugin.common.PluginRegistry
+import java.io.File
+import java.security.cert.CertificateFactory
+import java.security.cert.X509Certificate
+
+/**
+ * Shared private directory holding CA certificates imported through "Add
+ * Certificate". Both plugins read it: SSTP through its TrustManager and
+ * SoftEther through OpenSSL. Keeping a private copy means the imported CAs
+ * survive even if the SAF permission for the picked folder is later lost.
+ */
+internal const val CUSTOM_CA_DIR_NAME = "custom_ca"
 
 lateinit var flutterChannel : MethodChannel
 var dnsEnabled : Boolean = false
@@ -93,10 +105,62 @@ class SstpFlutterPlugin: FlutterPlugin, MethodCallHandler , ActivityAware, Flutt
     } else null
 
     setURIPrefValue(uri, OscPrefKey.SSL_CERT_DIR, prefs)
-    Thread{
-      tempResult.success(getURIPrefValue(OscPrefKey.SSL_CERT_DIR, prefs).toString())
+    Thread {
+      if (uri == null) {
+        // Dialog cancelled: leave any previously imported certificates alone.
+        tempResult.success(null)
+        return@Thread
+      }
+      val imported = importCertificatesFromTree(uri)
+      tempResult.success(
+        if (imported > 0) {
+          "$imported certificate(s) imported"
+        } else {
+          "No readable PEM certificates found in the selected folder"
+        }
+      )
     }.start()
     true
+  }
+
+  /**
+   * Copies every PEM X.509 certificate found in the picked SAF tree into
+   * [CUSTOM_CA_DIR_NAME]. The previous import is replaced so the user can
+   * change the CA set by picking another folder. Returns the number of
+   * certificates copied.
+   */
+  private fun importCertificatesFromTree(uri: Uri): Int {
+    val dir = File(context.filesDir, CUSTOM_CA_DIR_NAME)
+    try {
+      dir.mkdirs()
+      dir.listFiles()?.forEach { it.delete() }
+    } catch (_: Exception) {
+    }
+
+    val document = DocumentFile.fromTreeUri(context, uri) ?: return 0
+    val certFactory = CertificateFactory.getInstance("X.509")
+    var imported = 0
+    for (file in document.listFiles()) {
+      if (!file.isFile) continue
+      try {
+        val bytes = context.contentResolver.openInputStream(file.uri)?.use { it.readBytes() }
+        if (bytes == null || bytes.isEmpty()) continue
+        // Validate before saving so non-certificate files in the folder are
+        // skipped instead of being handed to OpenSSL later.
+        certFactory.generateCertificate(bytes.inputStream()) as? X509Certificate ?: continue
+        File(dir, "${System.nanoTime()}_${file.name}").writeBytes(bytes)
+        imported++
+      } catch (_: Exception) {
+        // Skip files that are not X.509 certificates.
+      }
+    }
+    return imported
+  }
+
+  /** True when the shared CA directory contains at least one imported file. */
+  private fun hasImportedCertificates(): Boolean {
+    val dir = File(context.filesDir, CUSTOM_CA_DIR_NAME)
+    return dir.isDirectory && dir.listFiles()?.any { it.isFile } == true
   }
 
 
@@ -422,15 +486,15 @@ class SstpFlutterPlugin: FlutterPlugin, MethodCallHandler , ActivityAware, Flutt
   }
 
   fun addTrustedCertificate(): String {
-
+    // The actual result is delivered asynchronously through certDirLauncher;
+    // return the current state so callers that read the immediate value still
+    // get a meaningful string.
     Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).also { intent ->
       intent.flags = Intent.FLAG_GRANT_READ_URI_PERMISSION
       activityBinding.addActivityResultListener(certDirLauncher)
-      activityBinding.activity.startActivityForResult(intent, 0).also {
-        return getURIPrefValue(OscPrefKey.SSL_CERT_DIR, prefs).toString()
-      }
+      activityBinding.activity.startActivityForResult(intent, 0)
     }
-
+    return if (hasImportedCertificates()) "imported" else ""
   }
 
   override fun onDetachedFromEngine(binding: FlutterPlugin.FlutterPluginBinding) {
@@ -487,11 +551,13 @@ class SstpFlutterPlugin: FlutterPlugin, MethodCallHandler , ActivityAware, Flutt
     )
 
     setBooleanPrefValue(showDisconnectOnNotification ?: false,OscPrefKey.NOTIFICATION_DO_SHOW_DISCONNECT,prefs)
-    // The imported certificate list is only usable when a directory was picked;
-    // without one, "Verify SSL Certificate" falls back to the system trust
-    // store, so the flag is only set when there is something to load.
+    // The imported certificate list is only usable when a directory was picked
+    // or certificates were copied into the shared private directory; without
+    // one, "Verify SSL Certificate" falls back to the system trust store, so
+    // the flag is only set when there is something to load.
     setBooleanPrefValue(
-      (useTrustedCert ?: false) && getURIPrefValue(OscPrefKey.SSL_CERT_DIR, prefs) != null,
+      (useTrustedCert ?: false) &&
+        (hasImportedCertificates() || getURIPrefValue(OscPrefKey.SSL_CERT_DIR, prefs) != null),
       OscPrefKey.SSL_DO_ADD_CERT, prefs
     )
 

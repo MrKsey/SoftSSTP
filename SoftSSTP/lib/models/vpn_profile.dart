@@ -109,6 +109,10 @@ class VpnProfile {
   /// "Disable VoIP / QoS Functions" (false keeps QoS enabled).
   bool seDisableQos;
 
+  /// SoftEther authentication method: AUTO, ANONYMOUS, PASSWORD or
+  /// PLAIN_PASSWORD. Ignored for SSTP.
+  String seAuthMethod;
+
   VpnProfile({
     required this.id,
     this.name = '',
@@ -153,6 +157,7 @@ class VpnProfile {
     this.seDisableUdpAcceleration = true,
     this.seUdpPort = 0,
     this.seDisableQos = false,
+    this.seAuthMethod = 'AUTO',
   }) : allowedApps = List<String>.from(allowedApps ?? const []);
 
   /// Name shown in the UI. Falls back to the server host (or its IP) when the
@@ -215,6 +220,7 @@ class VpnProfile {
     seDisableUdpAcceleration: seDisableUdpAcceleration,
     seUdpPort: seUdpPort,
     seDisableQos: seDisableQos,
+    seAuthMethod: seAuthMethod,
   );
 
   Map<String, dynamic> toJson() => {
@@ -261,15 +267,17 @@ class VpnProfile {
     'seDisableUdpAcceleration': seDisableUdpAcceleration,
     'seUdpPort': seUdpPort,
     'seDisableQos': seDisableQos,
+    'seAuthMethod': seAuthMethod,
   };
 
   factory VpnProfile.fromJson(Map<String, dynamic> json) {
+    final protocol = (json['protocol'] ?? VpnProtocol.sstp) as String;
     return VpnProfile(
       id: (json['id'] ?? '') as String,
       name: (json['name'] ?? '') as String,
       colorIndex: (json['colorIndex'] as num?)?.toInt() ?? 0,
       isPublic: (json['isPublic'] as bool?) ?? false,
-      protocol: (json['protocol'] ?? VpnProtocol.sstp) as String,
+      protocol: protocol,
       hubName: (json['hubName'] ?? 'DEFAULT') as String,
       clientMac: (json['clientMac'] ?? '') as String,
       host: (json['host'] ?? '') as String,
@@ -287,7 +295,10 @@ class VpnProfile {
       authProtocol: (json['authProtocol'] ?? 'AUTO') as String,
       authTimeout: (json['authTimeout'] as num?)?.toInt() ?? 5,
       ipv4Enabled: (json['ipv4Enabled'] as bool?) ?? true,
-      ipv6Enabled: (json['ipv6Enabled'] as bool?) ?? false,
+      // SoftEther used to enable an IPv6 ULA unconditionally; keep that default
+      // for older exported profiles while new profiles opt in explicitly.
+      ipv6Enabled:
+          (json['ipv6Enabled'] as bool?) ?? (protocol == VpnProtocol.softether),
       requestStaticIp: (json['requestStaticIp'] as bool?) ?? false,
       staticIp: (json['staticIp'] ?? '') as String,
       addDefaultRoute: (json['addDefaultRoute'] as bool?) ?? true,
@@ -313,6 +324,7 @@ class VpnProfile {
           (json['seDisableUdpAcceleration'] as bool?) ?? true,
       seUdpPort: (json['seUdpPort'] as num?)?.toInt() ?? 0,
       seDisableQos: (json['seDisableQos'] as bool?) ?? false,
+      seAuthMethod: (json['seAuthMethod'] ?? 'AUTO') as String,
     );
   }
 }

@@ -17,6 +17,7 @@ import vn.unlimit.softether.SoftEtherVpnService
 import vn.unlimit.softether.model.AuthMethod
 import vn.unlimit.softether.model.ConnectionConfig
 import vn.unlimit.softether.model.Route
+import java.io.File
 
 /**
  * Flutter bridge for the vendored SoftEther VPN module.
@@ -213,6 +214,21 @@ class SoftetherFlutterPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, A
         }
         // SoftEther session options (Windows-client equivalents).
         val disableUdp = call.argument<Boolean>("disableUdpAcceleration") ?: true
+        val requestedAuth = (call.argument<String>("authMethod") ?: "AUTO").uppercase()
+        val authMethod = when (requestedAuth) {
+            "ANONYMOUS" -> AuthMethod.ANONYMOUS
+            "PASSWORD" -> AuthMethod.PASSWORD
+            "PLAIN_PASSWORD" -> AuthMethod.PLAIN_PASSWORD
+            "AUTO" -> if (username.isEmpty()) AuthMethod.ANONYMOUS else AuthMethod.AUTO
+            else -> if (username.isEmpty()) AuthMethod.ANONYMOUS else AuthMethod.AUTO
+        }
+        // Shared "Add Certificate" flow copies imported CAs into filesDir/custom_ca.
+        // Only pass the path when it actually contains files; the native side
+        // loads it in addition to the system trust store.
+        val customCaDir = File(context.filesDir, "custom_ca")
+        val caDir = if (customCaDir.isDirectory &&
+            (customCaDir.listFiles()?.any { it.isFile } == true)
+        ) customCaDir.absolutePath else ""
         return ConnectionConfig(
             serverHost = call.argument<String>("host") ?: "",
             serverPort = call.argument<Int>("port") ?: 443,
@@ -222,7 +238,10 @@ class SoftetherFlutterPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, A
             sessionName = call.argument<String>("sessionName")?.takeIf { it.isNotBlank() }
                 ?: "SoftEther VPN",
             dnsServer = call.argument<String>("dns")?.takeIf { it.isNotBlank() } ?: "8.8.8.8",
+            useCustomDns = call.argument<Boolean>("useCustomDns") ?: false,
+            requestDns = call.argument<Boolean>("requestDns") ?: true,
             mtu = call.argument<Int>("mtu") ?: 1500,
+            ipv6Enabled = call.argument<Boolean>("ipv6Enabled") ?: true,
             routes = routes,
             excludedApps = call.argument<ArrayList<String>>("excludedApps") ?: emptyList(),
             allowedApps = call.argument<ArrayList<String>>("allowedApps") ?: emptyList(),
@@ -230,7 +249,7 @@ class SoftetherFlutterPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, A
             useUdp = !disableUdp,
             udpPort = call.argument<Int>("udpPort") ?: 0,
             connectTimeoutMs = call.argument<Int>("connectTimeoutMs") ?: 30000,
-            authMethod = if (username.isEmpty()) AuthMethod.ANONYMOUS else AuthMethod.AUTO,
+            authMethod = authMethod,
             clientMac = call.argument<String>("clientMac") ?: "",
             maxConnections = call.argument<Int>("maxConnections") ?: 4,
             establishIntervalMs = call.argument<Int>("establishIntervalMs") ?: 1000,
@@ -242,6 +261,11 @@ class SoftetherFlutterPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, A
             reconnectionCount = call.argument<Int>("reconnectionCount") ?: 3,
             reconnectionInterval = call.argument<Int>("reconnectionInterval") ?: 10,
             verifyCert = call.argument<Boolean>("verifyCert") ?: false,
+            verifyHost = call.argument<Boolean>("verifyHost") ?: false,
+            sslVersion = call.argument<String>("sslVersion") ?: "AUTO",
+            useCustomSni = call.argument<Boolean>("useCustomSni") ?: false,
+            customSni = call.argument<String>("customSni") ?: "",
+            caDir = caDir,
         )
     }
 

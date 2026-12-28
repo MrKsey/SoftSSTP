@@ -24,6 +24,32 @@
 #define LOGW(...) __android_log_print(ANDROID_LOG_WARN, TAG, __VA_ARGS__)
 #define LOGE(...) __android_log_print(ANDROID_LOG_ERROR, TAG, __VA_ARGS__)
 
+// Create a TLS client context from the connection's profile options. Every
+// transport and additional TCP link uses this so chain verification, hostname
+// verification, TLS version, SNI and imported CAs stay consistent.
+static ssl_context_t* ssl_create_for_conn(softether_connection_t* conn) {
+    ssl_client_options_t opts;
+    memset(&opts, 0, sizeof(opts));
+    if (conn != NULL) {
+        opts.verify_peer = conn->verify_cert;
+        opts.verify_host = conn->verify_host;
+        opts.tls_version = conn->tls_version;
+        opts.ca_dir = conn->ca_dir[0] ? conn->ca_dir : NULL;
+        opts.sni = conn->sni_override[0] ? conn->sni_override : NULL;
+    }
+    return ssl_create_client_ex(&opts);
+}
+
+// Map an ssl_connect() failure to the protocol error code. Certificate chain
+// and hostname failures are kept separate so the UI can explain the right fix.
+static int classify_tls_error(int tls_rc) {
+    int verify_err = ssl_last_verify_error();
+    if (tls_rc == -2 || verify_err != 0) {
+        return ssl_last_verify_is_hostname() ? ERR_HOST_VERIFY : ERR_CERT_VERIFY;
+    }
+    return ERR_TLS_HANDSHAKE;
+}
+
 // Atomically claim ownership of a shared SSL context slot. Exactly one
 // concurrent caller receives the pointer and must destroy it; all others get
 // NULL. Prevents double-destroy races between softether_disconnect,
@@ -1202,6 +1228,7 @@ const char* softether_error_string(int error_code) {
         case ERR_DATA_TRANSMISSION: return "Data transmission failed";
         case ERR_TIMEOUT: return "Operation timed out";
         case ERR_CERT_VERIFY: return "TLS certificate verification failed";
+        case ERR_HOST_VERIFY: return "TLS hostname verification failed";
         case ERR_UNKNOWN: return "Unknown error";
         default: return "Undefined error";
     }
@@ -1217,7 +1244,7 @@ static int perform_tls_handshake(softether_connection_t* conn, const char* hostn
     conn->state = STATE_TLS_HANDSHAKE;
 
     // Create SSL context
-    ssl_context_t* ssl_ctx = ssl_create_client(conn->verify_cert);
+    ssl_context_t* ssl_ctx = ssl_create_for_conn(conn);
     if (ssl_ctx == NULL) {
         LOGE("Failed to create SSL context");
         return ERR_TLS_HANDSHAKE;
@@ -1228,14 +1255,16 @@ static int perform_tls_handshake(softether_connection_t* conn, const char* hostn
     // Perform SSL connect — pass hostname for SNI (server may require extension presence)
     int tls_rc = ssl_connect(ssl_ctx, conn->socket_fd, hostname);
     if (tls_rc != 0) {
-        int verify_err = ssl_last_verify_error();
+        int result = classify_tls_error(tls_rc);
         snprintf(conn->last_tls_error, sizeof(conn->last_tls_error), "%s", ssl_last_error());
         LOGE("SSL handshake failed%s: %s",
-             verify_err ? " (certificate verification)" : "",
+             (result == ERR_CERT_VERIFY || result == ERR_HOST_VERIFY)
+                 ? (result == ERR_HOST_VERIFY ? " (hostname verification)" : " (certificate verification)")
+                 : "",
              conn->last_tls_error[0] ? conn->last_tls_error : "unknown reason");
         ssl_destroy(ssl_ctx);
         conn->ssl_ctx = NULL;
-        return (tls_rc == -2 || verify_err != 0) ? ERR_CERT_VERIFY : ERR_TLS_HANDSHAKE;
+        return result;
     }
     conn->last_tls_error[0] = '\0';
 
@@ -1282,6 +1311,10 @@ static int perform_authentication_http(softether_connection_t* conn,
     } else if (conn->forced_auth_type == CLIENT_AUTHTYPE_PASSWORD) {
         auth_type = CLIENT_AUTHTYPE_PASSWORD;
         LOGD("Using PASSWORD auth (forced)");
+    } else if (conn->forced_auth_type == CLIENT_AUTHTYPE_ANONYMOUS_FORCED) {
+        // Explicit Anonymous from the profile: ignore any stored password.
+        auth_type = CLIENT_AUTHTYPE_ANONYMOUS;
+        LOGD("Using ANONYMOUS auth (forced)");
     } else {
         // Auto-detect (default 0): hashed password if non-empty, else anonymous
         auth_type = (strlen(password) > 0) ? CLIENT_AUTHTYPE_PASSWORD : CLIENT_AUTHTYPE_ANONYMOUS;
@@ -1832,7 +1865,7 @@ static void* transport_thread_tcp(void* arg) {
     }
 
     // TLS handshake
-    ssl_context_t* ssl_ctx = ssl_create_client(ctx->conn ? ctx->conn->verify_cert : 0);
+    ssl_context_t* ssl_ctx = ssl_create_for_conn(ctx->conn);
     if (ssl_ctx == NULL) {
         LOGE("[%s] failed to create SSL context", transport_name(TRANSPORT_TCP));
         close(fd);
@@ -1842,12 +1875,11 @@ static void* transport_thread_tcp(void* arg) {
 
     int tls_rc = ssl_connect(ssl_ctx, fd, ctx->connect_host);
     if (tls_rc != 0) {
-        int verify_err = ssl_last_verify_error();
         snprintf(r->error_detail, sizeof(r->error_detail), "%s", ssl_last_error());
         LOGD("[%s] TLS handshake failed: %s", transport_name(TRANSPORT_TCP), r->error_detail);
         ssl_destroy(ssl_ctx);
         close(fd);
-        r->error = (tls_rc == -2 || verify_err != 0) ? ERR_CERT_VERIFY : ERR_TLS_HANDSHAKE;
+        r->error = classify_tls_error(tls_rc);
         return NULL;
     }
 
@@ -1929,7 +1961,7 @@ static void* transport_thread_rudp_direct(void* arg) {
 
     // TLS handshake over the R-UDP transport
     int fd = rudp_transport_get_fd(tr);
-    ssl_context_t* ssl_ctx = ssl_create_client(ctx->conn ? ctx->conn->verify_cert : 0);
+    ssl_context_t* ssl_ctx = ssl_create_for_conn(ctx->conn);
     if (ssl_ctx == NULL) {
         LOGD("[%s] failed to create SSL context", transport_name(TRANSPORT_RUDP_DIRECT));
         rudp_transport_destroy(tr);
@@ -1938,12 +1970,11 @@ static void* transport_thread_rudp_direct(void* arg) {
     }
     int tls_rc = ssl_connect(ssl_ctx, fd, ctx->connect_host);
     if (tls_rc != 0) {
-        int verify_err = ssl_last_verify_error();
         snprintf(r->error_detail, sizeof(r->error_detail), "%s", ssl_last_error());
         LOGD("[%s] TLS handshake failed: %s", transport_name(TRANSPORT_RUDP_DIRECT), r->error_detail);
         ssl_destroy(ssl_ctx);
         rudp_transport_destroy(tr);
-        r->error = (tls_rc == -2 || verify_err != 0) ? ERR_CERT_VERIFY : ERR_TLS_HANDSHAKE;
+        r->error = classify_tls_error(tls_rc);
         return NULL;
     }
 
@@ -2041,7 +2072,7 @@ static void* transport_thread_natt(void* arg) {
 
     // TLS handshake over the R-UDP transport
     int fd = rudp_transport_get_fd(tr);
-    ssl_context_t* ssl_ctx = ssl_create_client(ctx->conn ? ctx->conn->verify_cert : 0);
+    ssl_context_t* ssl_ctx = ssl_create_for_conn(ctx->conn);
     if (ssl_ctx == NULL) {
         LOGD("[%s] failed to create SSL context", transport_name(TRANSPORT_NATT));
         rudp_transport_destroy(tr);
@@ -2050,12 +2081,11 @@ static void* transport_thread_natt(void* arg) {
     }
     int tls_rc = ssl_connect(ssl_ctx, fd, ctx->connect_host);
     if (tls_rc != 0) {
-        int verify_err = ssl_last_verify_error();
         snprintf(r->error_detail, sizeof(r->error_detail), "%s", ssl_last_error());
         LOGD("[%s] TLS handshake failed: %s", transport_name(TRANSPORT_NATT), r->error_detail);
         ssl_destroy(ssl_ctx);
         rudp_transport_destroy(tr);
-        r->error = (tls_rc == -2 || verify_err != 0) ? ERR_CERT_VERIFY : ERR_TLS_HANDSHAKE;
+        r->error = classify_tls_error(tls_rc);
         return NULL;
     }
 
@@ -2133,7 +2163,7 @@ static void* transport_thread_dns(void* arg) {
 
     // TLS handshake over the DNS transport
     int fd = rudp_transport_get_fd(tr);
-    ssl_context_t* ssl_ctx = ssl_create_client(ctx->conn ? ctx->conn->verify_cert : 0);
+    ssl_context_t* ssl_ctx = ssl_create_for_conn(ctx->conn);
     if (ssl_ctx == NULL) {
         LOGD("[%s] failed to create SSL context", transport_name(TRANSPORT_DNS));
         rudp_transport_destroy(tr);
@@ -2142,12 +2172,11 @@ static void* transport_thread_dns(void* arg) {
     }
     int tls_rc = ssl_connect(ssl_ctx, fd, ctx->connect_host);
     if (tls_rc != 0) {
-        int verify_err = ssl_last_verify_error();
         snprintf(r->error_detail, sizeof(r->error_detail), "%s", ssl_last_error());
         LOGD("[%s] TLS handshake failed: %s", transport_name(TRANSPORT_DNS), r->error_detail);
         ssl_destroy(ssl_ctx);
         rudp_transport_destroy(tr);
-        r->error = (tls_rc == -2 || verify_err != 0) ? ERR_CERT_VERIFY : ERR_TLS_HANDSHAKE;
+        r->error = classify_tls_error(tls_rc);
         return NULL;
     }
 
@@ -2225,7 +2254,7 @@ static void* transport_thread_icmp(void* arg) {
 
     // TLS handshake over the ICMP transport
     int fd = rudp_transport_get_fd(tr);
-    ssl_context_t* ssl_ctx = ssl_create_client(ctx->conn ? ctx->conn->verify_cert : 0);
+    ssl_context_t* ssl_ctx = ssl_create_for_conn(ctx->conn);
     if (ssl_ctx == NULL) {
         LOGD("[%s] failed to create SSL context", transport_name(TRANSPORT_ICMP));
         rudp_transport_destroy(tr);
@@ -2234,12 +2263,11 @@ static void* transport_thread_icmp(void* arg) {
     }
     int tls_rc = ssl_connect(ssl_ctx, fd, ctx->connect_host);
     if (tls_rc != 0) {
-        int verify_err = ssl_last_verify_error();
         snprintf(r->error_detail, sizeof(r->error_detail), "%s", ssl_last_error());
         LOGD("[%s] TLS handshake failed: %s", transport_name(TRANSPORT_ICMP), r->error_detail);
         ssl_destroy(ssl_ctx);
         rudp_transport_destroy(tr);
-        r->error = (tls_rc == -2 || verify_err != 0) ? ERR_CERT_VERIFY : ERR_TLS_HANDSHAKE;
+        r->error = classify_tls_error(tls_rc);
         return NULL;
     }
 
@@ -2412,7 +2440,7 @@ static int softether_connect_parallel_race(softether_connection_t* conn,
                 winner = res;
                 break;
             }
-            if (res->error == ERR_CERT_VERIFY) {
+            if (res->error == ERR_CERT_VERIFY || res->error == ERR_HOST_VERIFY) {
                 cert_failure = res;
             } else if (res->error == ERR_TLS_HANDSHAKE) {
                 tls_failure = res;
@@ -2438,9 +2466,10 @@ static int softether_connect_parallel_race(softether_connection_t* conn,
         if (cert_failure != NULL) {
             snprintf(conn->last_tls_error, sizeof(conn->last_tls_error), "%s",
                      cert_failure->error_detail);
-            LOGE("Parallel race: certificate verification failed: %s",
+            LOGE("Parallel race: certificate verification failed (%s): %s",
+                 cert_failure->error == ERR_HOST_VERIFY ? "hostname" : "chain",
                  conn->last_tls_error[0] ? conn->last_tls_error : "unknown reason");
-            return ERR_CERT_VERIFY;
+            return cert_failure->error;
         }
         if (tls_failure != NULL) {
             snprintf(conn->last_tls_error, sizeof(conn->last_tls_error), "%s",
@@ -2677,8 +2706,9 @@ int softether_connect_with_hub(softether_connection_t* conn, const char* host, i
         // A certificate verification failure is deterministic: every transport
         // reaches the same server with the same certificate, so retrying over
         // R-UDP/NAT-T/DNS/ICMP only burns timeouts and hides the real error.
-        if (result == ERR_CERT_VERIFY) {
-            LOGE("TLS certificate verification failed: %s",
+        if (result == ERR_CERT_VERIFY || result == ERR_HOST_VERIFY) {
+            LOGE("TLS certificate verification failed (%s): %s",
+                 result == ERR_HOST_VERIFY ? "hostname" : "chain",
                  conn->last_tls_error[0] ? conn->last_tls_error : "unknown reason");
             softether_disconnect(conn);
             return result;
@@ -3919,7 +3949,7 @@ int softether_additional_connect(softether_connection_t* conn) {
 
     // Step 2: TLS handshake
     conn->additional_last_stage = SE_ADDL_STAGE_TLS;
-    ssl_context_t* ssl_ctx = ssl_create_client(conn->verify_cert);
+    ssl_context_t* ssl_ctx = ssl_create_for_conn(conn);
     if (ssl_ctx == NULL) {
         LOGE("additional_connect: failed to create SSL context");
         addl_set_detail(conn, "tls ssl_create_client failed local=%s protect=%s",
@@ -3929,16 +3959,17 @@ int softether_additional_connect(softether_connection_t* conn) {
         return -1;
     }
 
-    // SNI carries the original hostname, never the resolved IP: the reference
-    // client passes c->ServerName to StartSSLEx() for additional connections as
-    // well (Protocol.c:3877-3900). Servers fronted by a name-based proxy stall
-    // or drop the handshake when SNI is a bare IP address.
-    const char* sni_host = (conn->server_host_name[0] != '\0')
-                               ? conn->server_host_name : conn->server_ip;
-    if (ssl_connect(ssl_ctx, fd, sni_host) != 0) {
-        LOGE("additional_connect: TLS handshake failed (SNI %s)", sni_host);
-        addl_set_detail(conn, "tls sni=%s local=%s protect=%s primary_local=%s %s",
-                        sni_host, addl_local, addl_protect_state_str(protect_state),
+    // The certificate hostname check uses the original server hostname, never
+    // the resolved IP. SNI itself is either the profile's Custom SNI or the
+    // same hostname (handled by ssl_connect/ssl_create_for_conn).
+    const char* verify_hostname = (conn->server_host_name[0] != '\0')
+                                      ? conn->server_host_name : conn->server_ip;
+    const char* effective_sni = conn->sni_override[0] ? conn->sni_override : verify_hostname;
+    if (ssl_connect(ssl_ctx, fd, verify_hostname) != 0) {
+        LOGE("additional_connect: TLS handshake failed (SNI %s)", effective_sni);
+        addl_set_detail(conn, "tls sni=%s host=%s local=%s protect=%s primary_local=%s %s",
+                        effective_sni, verify_hostname, addl_local,
+                        addl_protect_state_str(protect_state),
                         conn->primary_local_ip[0] ? conn->primary_local_ip : "?",
                         ssl_last_error());
         ssl_destroy(ssl_ctx);
@@ -4441,6 +4472,42 @@ void softether_set_verify_cert(softether_connection_t* conn, int verify) {
     if (conn) {
         conn->verify_cert = verify ? 1 : 0;
         LOGD("TLS certificate verification %s", conn->verify_cert ? "enabled" : "disabled");
+    }
+}
+
+void softether_set_verify_host(softether_connection_t* conn, int verify) {
+    if (conn) {
+        conn->verify_host = verify ? 1 : 0;
+        LOGD("TLS hostname verification %s", conn->verify_host ? "enabled" : "disabled");
+    }
+}
+
+void softether_set_tls_version(softether_connection_t* conn, int version) {
+    if (conn) {
+        conn->tls_version = version;
+        LOGD("TLS version selection set to %d", conn->tls_version);
+    }
+}
+
+void softether_set_sni(softether_connection_t* conn, const char* sni) {
+    if (conn == NULL) return;
+    if (sni != NULL && sni[0] != '\0') {
+        snprintf(conn->sni_override, sizeof(conn->sni_override), "%s", sni);
+        LOGD("TLS SNI override set to %s", conn->sni_override);
+    } else {
+        conn->sni_override[0] = '\0';
+        LOGD("TLS SNI override cleared");
+    }
+}
+
+void softether_set_ca_dir(softether_connection_t* conn, const char* dir) {
+    if (conn == NULL) return;
+    if (dir != NULL && dir[0] != '\0') {
+        snprintf(conn->ca_dir, sizeof(conn->ca_dir), "%s", dir);
+        LOGD("TLS custom CA directory set to %s", conn->ca_dir);
+    } else {
+        conn->ca_dir[0] = '\0';
+        LOGD("TLS custom CA directory cleared");
     }
 }
 

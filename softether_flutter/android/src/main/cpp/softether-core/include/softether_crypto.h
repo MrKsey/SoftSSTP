@@ -69,10 +69,31 @@ typedef struct ssl_context ssl_context_t;
 // polls again. Anything else non-positive is a real error.
 #define SE_SSL_READ_TIMEOUT (-2)
 
-// verify_peer: 0 = trust any certificate (SoftEther/VPN Gate default),
-// 1 = verify the certificate chain against the system CA store and match the
-// hostname passed to ssl_connect().
+// TLS version selection codes shared with the Kotlin layer.
+#define SSL_TLS_VERSION_AUTO 0 // TLS 1.0-1.3, negotiated by OpenSSL
+#define SSL_TLS_VERSION_1_0  1
+#define SSL_TLS_VERSION_1_1  2
+#define SSL_TLS_VERSION_1_2  3
+#define SSL_TLS_VERSION_1_3  4
+
+// Options for a client TLS context. verify_peer and verify_host are independent:
+// - verify_peer=0, verify_host=0: trust any certificate (SoftEther/VPN Gate default)
+// - verify_peer=1, verify_host=0: verify the certificate chain only
+// - verify_peer=0, verify_host=1: trust the chain but require the certificate to
+//   match the hostname/IP passed to ssl_connect()
+// - verify_peer=1, verify_host=1: verify both chain and hostname/IP
+typedef struct {
+    int verify_peer;
+    int verify_host;
+    int tls_version;    // SSL_TLS_VERSION_*
+    const char* ca_dir; // optional extra PEM CA directory (NULL = system only)
+    const char* sni;    // optional SNI override (NULL = use ssl_connect hostname)
+} ssl_client_options_t;
+
+// Legacy helper: verify_peer=1 checks chain + hostname, 0 trusts any certificate.
 ssl_context_t* ssl_create_client(int verify_peer);
+// Full-featured constructor used by the SoftEther protocol layer.
+ssl_context_t* ssl_create_client_ex(const ssl_client_options_t* options);
 void ssl_destroy(ssl_context_t* ctx);
 int ssl_connect(ssl_context_t* ctx, int socket_fd, const char* hostname);
 // Human-readable reason of the most recent ssl_connect() failure on THIS thread
@@ -82,6 +103,8 @@ const char* ssl_last_error(void);
 // X509_V_ERR_* code when the last ssl_connect() failed certificate
 // verification, 0 otherwise.
 int ssl_last_verify_error(void);
+// 1 when the last verification failure was a hostname/IP mismatch, 0 otherwise.
+int ssl_last_verify_is_hostname(void);
 // Returns: >0 bytes read, 0 on clean peer shutdown, SE_SSL_READ_TIMEOUT when
 // the socket timed out with no data, -1 on error.
 int ssl_read(ssl_context_t* ctx, uint8_t* buffer, size_t len);

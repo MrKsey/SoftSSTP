@@ -74,10 +74,27 @@ data class ConnectionConfig(
     val reconnectionEnabled: Boolean = false,
     val reconnectionCount: Int = 3,
     val reconnectionInterval: Int = 10,
-    // Verify the server TLS certificate (chain + hostname) against the system
-    // CA store. Off by default: public VPN Gate servers usually use self-signed
-    // certificates, so enabling it breaks connections to them.
-    val verifyCert: Boolean = false
+    // Verify the server TLS certificate chain against the system CA store and
+    // optional imported CAs. Off by default: public VPN Gate servers usually use
+    // self-signed certificates, so enabling it breaks connections to them.
+    val verifyCert: Boolean = false,
+    // Verify that the certificate matches the connected hostname/IP. Independent
+    // of verifyCert, mirroring the SSTP profile option.
+    val verifyHost: Boolean = false,
+    // TLS version selection: AUTO (TLS 1.0-1.3), TLSv1, TLSv1_1, TLSv1_2, TLSv1_3.
+    val sslVersion: String = "AUTO",
+    // Override the TLS SNI sent during the handshake.
+    val useCustomSni: Boolean = false,
+    val customSni: String = "",
+    // Ask the server for DNS servers via DHCP. When false only the profile DNS
+    // (dnsServer / secondaryDnsServer) is used.
+    val requestDns: Boolean = true,
+    // True when dnsServer is a user-chosen resolver (Custom DNS in the profile).
+    val useCustomDns: Boolean = false,
+    // Enable the IPv6 ULA address, DNS and default route on the tunnel.
+    val ipv6Enabled: Boolean = true,
+    // Extra PEM CA directory imported through the shared Add Certificate flow.
+    val caDir: String = ""
 ) : Parcelable {
 
     constructor(parcel: Parcel) : this(
@@ -123,7 +140,15 @@ data class ConnectionConfig(
         reconnectionEnabled = parcel.readByte() != 0.toByte(),
         reconnectionCount = parcel.readInt(),
         reconnectionInterval = parcel.readInt(),
-        verifyCert = parcel.readByte() != 0.toByte()
+        verifyCert = parcel.readByte() != 0.toByte(),
+        verifyHost = parcel.readByte() != 0.toByte(),
+        sslVersion = parcel.readString() ?: "AUTO",
+        useCustomSni = parcel.readByte() != 0.toByte(),
+        customSni = parcel.readString() ?: "",
+        requestDns = parcel.readByte() != 0.toByte(),
+        useCustomDns = parcel.readByte() != 0.toByte(),
+        ipv6Enabled = parcel.readByte() != 0.toByte(),
+        caDir = parcel.readString() ?: ""
     )
 
     override fun writeToParcel(parcel: Parcel, flags: Int) {
@@ -170,6 +195,14 @@ data class ConnectionConfig(
         parcel.writeInt(reconnectionCount)
         parcel.writeInt(reconnectionInterval)
         parcel.writeByte(if (verifyCert) 1 else 0)
+        parcel.writeByte(if (verifyHost) 1 else 0)
+        parcel.writeString(sslVersion)
+        parcel.writeByte(if (useCustomSni) 1 else 0)
+        parcel.writeString(customSni)
+        parcel.writeByte(if (requestDns) 1 else 0)
+        parcel.writeByte(if (useCustomDns) 1 else 0)
+        parcel.writeByte(if (ipv6Enabled) 1 else 0)
+        parcel.writeString(caDir)
     }
 
     override fun describeContents(): Int = 0

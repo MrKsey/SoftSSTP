@@ -43,6 +43,7 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
   bool _seEncrypt = true;
   bool _seDisableUdpAcceleration = true;
   bool _seDisableQos = false;
+  String _seAuthMethod = 'AUTO';
 
   int _selectedColorIndex = 0;
 
@@ -142,6 +143,7 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
     _seEncrypt = profile.seEncrypt;
     _seDisableUdpAcceleration = profile.seDisableUdpAcceleration;
     _seDisableQos = profile.seDisableQos;
+    _seAuthMethod = profile.seAuthMethod;
   }
 
   @override
@@ -215,21 +217,17 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
               const SizedBox(height: 16),
               _buildDnsSection(),
               const SizedBox(height: 32),
-              // Protocol-specific settings: SSTP uses PPP/Proxy/TLS/Advanced,
-              // SoftEther uses its own session options.
-              if (_protocol == VpnProtocol.sstp) ...[
-                _buildSectionTitle('Proxy Settings'),
-                const SizedBox(height: 16),
-                _buildProxySection(),
-                const SizedBox(height: 32),
-                _buildSectionTitle('PPP'),
-                const SizedBox(height: 16),
-                _buildPppSection(),
-              ] else ...[
-                _buildSectionTitle('SoftEther'),
-                const SizedBox(height: 16),
-                _buildSoftetherSection(),
-              ],
+              _buildSectionTitle('Security'),
+              const SizedBox(height: 16),
+              _buildSecuritySection(),
+              const SizedBox(height: 32),
+              _buildSectionTitle('Tunnel'),
+              const SizedBox(height: 16),
+              _buildTunnelSection(),
+              const SizedBox(height: 32),
+              _buildSectionTitle('Protocol Options'),
+              const SizedBox(height: 16),
+              _buildProtocolOptionsSection(),
               const SizedBox(height: 32),
               _buildSectionTitle('Routing'),
               const SizedBox(height: 16),
@@ -242,16 +240,10 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
               _buildSectionTitle('Reconnection'),
               const SizedBox(height: 16),
               _buildReconnectionSection(),
-              if (_protocol == VpnProtocol.sstp) ...[
-                const SizedBox(height: 32),
-                _buildSectionTitle('Advanced'),
-                const SizedBox(height: 16),
-                _buildAdvancedSection(),
-                const SizedBox(height: 32),
-                _buildSectionTitle('Certificate'),
-                const SizedBox(height: 16),
-                _buildCertificateSection(),
-              ],
+              const SizedBox(height: 32),
+              _buildSectionTitle('Certificate'),
+              const SizedBox(height: 16),
+              _buildCertificateSection(),
               const SizedBox(height: 40),
             ],
           ),
@@ -400,8 +392,9 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
             Padding(
               padding: const EdgeInsets.only(top: 6),
               child: Text(
-                "Connects to the server's SSL-VPN (TCP) endpoint. PPP, TLS "
-                'and proxy options are ignored for SoftEther.',
+                "Connects to the server's SSL-VPN (TCP) endpoint and joins the "
+                'SoftEther virtual hub. PPP and proxy options are not used by '
+                'SoftEther.',
                 style: TextStyle(fontSize: 11, color: AppTheme.textSecondary),
               ),
             ),
@@ -606,29 +599,27 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
               ),
             ),
           ],
-          if (_protocol == VpnProtocol.sstp) ...[
-            Divider(color: AppTheme.dividerColor, height: 24),
-            _buildSwitchTile(
-              icon: Icons.dns_outlined,
-              title: 'Request DNS from server',
-              subtitle: 'Use DNS servers pushed by the VPN server',
-              value: _requestDns,
-              help:
-                  'Ask the VPN server for its DNS servers (SSTP only). When '
-                  'off, only the Custom DNS above is used.',
-              onChanged: (value) {
-                setState(() {
-                  _requestDns = value;
-                });
-              },
-            ),
-          ],
+          Divider(color: AppTheme.dividerColor, height: 24),
+          _buildSwitchTile(
+            icon: Icons.dns_outlined,
+            title: 'Request DNS from server',
+            subtitle: 'Use DNS servers pushed by the VPN server',
+            value: _requestDns,
+            help:
+                'Ask the VPN server for its DNS servers. When off, only the '
+                'Custom DNS above is used.',
+            onChanged: (value) {
+              setState(() {
+                _requestDns = value;
+              });
+            },
+          ),
         ],
       ),
     );
   }
 
-  Widget _buildProxySection() {
+  Widget _buildSecuritySection() {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 19),
       decoration: BoxDecoration(
@@ -637,367 +628,17 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
       ),
       child: Column(
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Row(
-                children: [
-                  Icon(Icons.security, color: AppTheme.primaryColor),
-                  SizedBox(width: 12),
-                  Text(
-                    'Proxy',
-                    style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w500,
-                      color: AppTheme.textPrimary,
-                    ),
-                  ),
-                ],
-              ),
-              Switch(
-                value: _proxyEnabled,
-                onChanged: (value) {
-                  setState(() {
-                    _proxyEnabled = value;
-                  });
-                },
-              ),
-            ],
-          ),
-          if (_proxyEnabled) ...[
-            const SizedBox(height: 16),
-            TextFormField(
-              controller: _proxyHostController,
-              style: TextStyle(color: AppTheme.textPrimary),
-              decoration: InputDecoration(
-                labelText: 'Proxy Host',
-                hintText: 'proxy.example.com',
-                prefixIcon: Icon(
-                  Icons.computer_outlined,
-                  color: AppTheme.textSecondary,
-                ),
-              ),
-            ),
-            const SizedBox(height: 16),
-            TextFormField(
-              controller: _proxyPortController,
-              style: TextStyle(color: AppTheme.textPrimary),
-              keyboardType: TextInputType.number,
-              decoration: InputDecoration(
-                labelText: 'Proxy Port',
-                hintText: '8080',
-                prefixIcon: Icon(
-                  Icons.numbers_outlined,
-                  color: AppTheme.textSecondary,
-                ),
-              ),
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-
-  Widget _buildPppSection() {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 19),
-      decoration: BoxDecoration(
-        color: AppTheme.cardColor,
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Column(
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: TextFormField(
-                  controller: _mtuController,
-                  style: TextStyle(color: AppTheme.textPrimary),
-                  keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(
-                    labelText: 'MTU',
-                    hintText: '1500',
-                  ),
-                ),
-              ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: TextFormField(
-                  controller: _mruController,
-                  style: TextStyle(color: AppTheme.textPrimary),
-                  keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(
-                    labelText: 'MRU',
-                    hintText: '1500',
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          Row(
-            children: [
-              Icon(Icons.lock_outline, color: AppTheme.primaryColor),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Text(
-                  'Authentication',
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w500,
-                    color: AppTheme.textPrimary,
-                  ),
-                ),
-              ),
-              _helpIcon(
-                'Authentication',
-                'PPP authentication method. Auto tries MSCHAPv2 first, then '
-                    'PAP if the server rejects it.',
-              ),
-              DropdownButton<String>(
-                value: _authProtocol,
-                dropdownColor: AppTheme.cardColor,
-                style: TextStyle(color: AppTheme.textPrimary),
-                underline: const SizedBox(),
-                items: const [
-                  DropdownMenuItem(
-                    value: 'AUTO',
-                    child: Text('Auto', style: TextStyle(fontSize: 14)),
-                  ),
-                  DropdownMenuItem(value: 'MSCHAPv2', child: Text('MSCHAPv2')),
-                  DropdownMenuItem(value: 'PAP', child: Text('PAP')),
-                ],
-                onChanged: (value) {
-                  if (value != null) {
-                    setState(() {
-                      _authProtocol = value;
-                    });
-                  }
-                },
-              ),
-            ],
-          ),
-          if (_authProtocol == 'AUTO')
-            Padding(
-              padding: const EdgeInsets.only(top: 6),
-              child: Text(
-                'Tries MSCHAPv2 first, then PAP if the server rejects it.',
-                style: TextStyle(fontSize: 11, color: AppTheme.textSecondary),
-              ),
-            ),
-          const SizedBox(height: 16),
-          TextFormField(
-            controller: _authTimeoutController,
-            style: TextStyle(color: AppTheme.textPrimary),
-            keyboardType: TextInputType.number,
-            decoration: InputDecoration(
-              labelText: 'Authentication timeout (s)',
-              hintText: '5',
-              prefixIcon: Icon(
-                Icons.timer_outlined,
-                color: AppTheme.textSecondary,
-              ),
-            ),
-          ),
-          Divider(color: AppTheme.dividerColor, height: 32),
-          _buildSwitchTile(
-            icon: Icons.language_outlined,
-            title: 'IPv4',
-            subtitle: 'Enable IPv4 over PPP',
-            value: _ipv4Enabled,
-            onChanged: (value) {
-              setState(() {
-                _ipv4Enabled = value;
-              });
-            },
-          ),
-          Divider(color: AppTheme.dividerColor, height: 24),
-          _buildSwitchTile(
-            icon: Icons.language_outlined,
-            title: 'IPv6',
-            subtitle: 'Enable IPv6 over PPP',
-            value: _ipv6Enabled,
-            onChanged: (value) {
-              setState(() {
-                _ipv6Enabled = value;
-              });
-            },
-          ),
-          Divider(color: AppTheme.dividerColor, height: 24),
-          _buildSwitchTile(
-            icon: Icons.pin_outlined,
-            title: 'Static IPv4 address',
-            subtitle: 'Request a fixed address instead of DHCP',
-            value: _requestStaticIp,
-            onChanged: (value) {
-              setState(() {
-                _requestStaticIp = value;
-              });
-            },
-          ),
-          if (_requestStaticIp) ...[
-            const SizedBox(height: 16),
-            TextFormField(
-              controller: _staticIpController,
-              style: TextStyle(color: AppTheme.textPrimary),
-              keyboardType: TextInputType.number,
-              decoration: InputDecoration(
-                labelText: 'IPv4 address',
-                hintText: '10.8.0.4',
-                prefixIcon: Icon(
-                  Icons.pin_outlined,
-                  color: AppTheme.textSecondary,
-                ),
-              ),
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-
-  Widget _buildSoftetherSection() {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 19),
-      decoration: BoxDecoration(
-        color: AppTheme.cardColor,
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Column(
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: TextFormField(
-                  key: const ValueKey('softether_tcp_connections'),
-                  controller: _seTcpConnectionsController,
-                  style: TextStyle(color: AppTheme.textPrimary),
-                  keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(
-                    labelText: 'Number of TCP connections (1-8)',
-                    hintText: '2',
-                  ),
-                  validator: (value) {
-                    final n = int.tryParse((value ?? '').trim());
-                    if (n == null || n < 1 || n > 8) {
-                      return 'Enter a value between 1 and 8';
-                    }
-                    return null;
-                  },
-                ),
-              ),
-              _helpIcon(
-                'Number of TCP connections',
-                'How many parallel TCP connections the client may open (1-8). '
-                    'More connections can raise throughput on fast links but '
-                    'cost battery. The server may allow fewer; the connection '
-                    'log shows how many are actually up. Default 2.',
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          Row(
-            children: [
-              Expanded(
-                child: TextFormField(
-                  key: const ValueKey('softether_establish_interval'),
-                  controller: _seIntervalController,
-                  style: TextStyle(color: AppTheme.textPrimary),
-                  keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(
-                    labelText: 'Establishing interval (ms)',
-                    hintText: '1000',
-                  ),
-                ),
-              ),
-              _helpIcon(
-                'Establishing interval',
-                'Milliseconds to wait between opening additional connections, '
-                    'so they are not established all at once. Default 1000 ms.',
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          Row(
-            children: [
-              Expanded(
-                child: TextFormField(
-                  controller: _mtuController,
-                  style: TextStyle(color: AppTheme.textPrimary),
-                  keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(
-                    labelText: 'MTU',
-                    hintText: '1500',
-                  ),
-                ),
-              ),
-              _helpIcon(
-                'MTU',
-                'Tunnel MTU. Lower it if large packets are dropped '
-                    '(e.g. 1400).',
-              ),
-            ],
-          ),
-          Divider(color: AppTheme.dividerColor, height: 24),
-          _buildSwitchTile(
-            icon: Icons.enhanced_encryption_outlined,
-            title: 'Encrypt VPN Session with SSL',
-            subtitle: 'Encrypt the session data channel',
-            value: _seEncrypt,
-            help:
-                'On: the data channel runs inside TLS. Off: the login handshake '
-                'still runs over TLS, but the tunnel data is sent unencrypted '
-                'on the raw TCP connection, exactly like the Windows client. '
-                'The negotiated state is shown in the connection log.',
-            onChanged: (value) {
-              setState(() {
-                _seEncrypt = value;
-              });
-            },
-          ),
-          Divider(color: AppTheme.dividerColor, height: 24),
-          _buildSwitchTile(
-            icon: Icons.speed_outlined,
-            title: 'Disable UDP Acceleration',
-            subtitle: 'Connect over TCP only',
-            value: _seDisableUdpAcceleration,
-            help:
-                'On by default: this client connects over TCP. Turn it off '
-                'to let the client try SoftEther UDP acceleration when the '
-                'server advertises a UDP port.',
-            onChanged: (value) {
-              setState(() {
-                _seDisableUdpAcceleration = value;
-              });
-            },
-          ),
-          Divider(color: AppTheme.dividerColor, height: 24),
-          _buildSwitchTile(
-            icon: Icons.phone_in_talk_outlined,
-            title: 'Disable VoIP / QoS Functions',
-            subtitle: 'Turn off SoftEther VoIP/QoS handling',
-            value: _seDisableQos,
-            help:
-                'Off by default (QoS enabled). Turn it on to disable the '
-                'SoftEther VoIP/QoS functions.',
-            onChanged: (value) {
-              setState(() {
-                _seDisableQos = value;
-              });
-            },
-          ),
-          Divider(color: AppTheme.dividerColor, height: 24),
           _buildSwitchTile(
             icon: Icons.verified_user_outlined,
             title: 'Verify SSL Certificate',
             subtitle: 'Validate the server certificate',
             value: _verifySSLCert,
             help:
-                'Validate the server certificate chain and hostname against '
-                "Android's trusted CAs. Off by default because many public "
-                'VPN Gate and self-hosted SoftEther servers use self-signed '
-                'certificates; connections to servers whose certificate is '
-                'not trusted by Android will fail.',
+                "Validate the server certificate chain against Android's "
+                'trusted CAs (and any certificates imported below). Off by '
+                'default because many public VPN Gate and self-hosted servers '
+                'use self-signed certificates; connections to servers whose '
+                'certificate is not trusted will fail.',
             onChanged: (value) {
               setState(() {
                 _verifySSLCert = value;
@@ -1032,9 +673,526 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
                 ],
               ),
             ),
+          Divider(color: AppTheme.dividerColor, height: 24),
+          _buildSwitchTile(
+            icon: Icons.fact_check_outlined,
+            title: 'Verify Hostname',
+            subtitle:
+                'Validate that the certificate matches the server hostname',
+            value: _verifyHostName,
+            help:
+                'Require the server certificate to match the hostname or IP '
+                'you connect to. Independent of Verify SSL Certificate: it can '
+                'reject a certificate issued for a different host even when '
+                'chain verification is off. Turn it off if you connect by IP '
+                'address to a server whose certificate only lists its DNS '
+                'name.',
+            onChanged: (value) {
+              setState(() {
+                _verifyHostName = value;
+              });
+            },
+          ),
+          Divider(color: AppTheme.dividerColor, height: 24),
+          Row(
+            children: [
+              Icon(Icons.lock_clock_outlined, color: AppTheme.primaryColor),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  'SSL Version',
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w500,
+                    color: AppTheme.textPrimary,
+                  ),
+                ),
+              ),
+              _helpIcon(
+                'SSL Version',
+                'Pin a TLS version. Auto negotiates the highest version the '
+                    'server accepts (TLS 1.3 down to 1.0).',
+              ),
+              DropdownButton<String>(
+                value: _sslVersion,
+                dropdownColor: AppTheme.cardColor,
+                style: TextStyle(color: AppTheme.textPrimary),
+                underline: const SizedBox(),
+                items: const [
+                  DropdownMenuItem(
+                    value: 'AUTO',
+                    child: Text('Auto', style: TextStyle(fontSize: 14)),
+                  ),
+                  DropdownMenuItem(value: 'TLSv1', child: Text('TLS 1.0')),
+                  DropdownMenuItem(value: 'TLSv1_1', child: Text('TLS 1.1')),
+                  DropdownMenuItem(value: 'TLSv1_2', child: Text('TLS 1.2')),
+                  DropdownMenuItem(value: 'TLSv1_3', child: Text('TLS 1.3')),
+                ],
+                onChanged: (value) {
+                  if (value != null) {
+                    setState(() {
+                      _sslVersion = value;
+                    });
+                  }
+                },
+              ),
+            ],
+          ),
+          if (_sslVersion == 'AUTO')
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Text(
+                'Tries TLS 1.3 first, then falls back to 1.2, 1.1 and 1.0.',
+                style: TextStyle(fontSize: 11, color: AppTheme.textSecondary),
+              ),
+            ),
+          Divider(color: AppTheme.dividerColor, height: 24),
+          _buildSwitchTile(
+            icon: Icons.dns_outlined,
+            title: 'Custom SNI',
+            subtitle: 'Override the TLS server name (SNI)',
+            value: _useCustomSni,
+            onChanged: (value) {
+              setState(() {
+                _useCustomSni = value;
+              });
+            },
+          ),
+          if (_useCustomSni) ...[
+            const SizedBox(height: 16),
+            TextFormField(
+              controller: _sniController,
+              style: TextStyle(color: AppTheme.textPrimary),
+              decoration: InputDecoration(
+                labelText: 'SNI Hostname',
+                hintText: 'example.com',
+                prefixIcon: Icon(
+                  Icons.dns_outlined,
+                  color: AppTheme.textSecondary,
+                ),
+              ),
+            ),
+          ],
         ],
       ),
     );
+  }
+
+  Widget _buildTunnelSection() {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 19),
+      decoration: BoxDecoration(
+        color: AppTheme.cardColor,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Column(
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: TextFormField(
+                  controller: _mtuController,
+                  style: TextStyle(color: AppTheme.textPrimary),
+                  keyboardType: TextInputType.number,
+                  decoration: const InputDecoration(
+                    labelText: 'MTU',
+                    hintText: '1500',
+                  ),
+                ),
+              ),
+              _helpIcon(
+                'MTU',
+                'Tunnel MTU. Lower it if large packets are dropped '
+                    '(e.g. 1400).',
+              ),
+              if (_protocol == VpnProtocol.sstp) ...[
+                const SizedBox(width: 16),
+                Expanded(
+                  child: TextFormField(
+                    controller: _mruController,
+                    style: TextStyle(color: AppTheme.textPrimary),
+                    keyboardType: TextInputType.number,
+                    decoration: const InputDecoration(
+                      labelText: 'MRU',
+                      hintText: '1500',
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+          if (_protocol == VpnProtocol.sstp) ...[
+            Divider(color: AppTheme.dividerColor, height: 24),
+            _buildSwitchTile(
+              icon: Icons.language_outlined,
+              title: 'IPv4',
+              subtitle: 'Enable IPv4 over PPP',
+              value: _ipv4Enabled,
+              onChanged: (value) {
+                setState(() {
+                  _ipv4Enabled = value;
+                });
+              },
+            ),
+            Divider(color: AppTheme.dividerColor, height: 24),
+            _buildSwitchTile(
+              icon: Icons.language_outlined,
+              title: 'IPv6',
+              subtitle: 'Enable IPv6 over PPP',
+              value: _ipv6Enabled,
+              onChanged: (value) {
+                setState(() {
+                  _ipv6Enabled = value;
+                });
+              },
+            ),
+            Divider(color: AppTheme.dividerColor, height: 24),
+            _buildSwitchTile(
+              icon: Icons.pin_outlined,
+              title: 'Static IPv4 address',
+              subtitle: 'Request a fixed address instead of DHCP',
+              value: _requestStaticIp,
+              onChanged: (value) {
+                setState(() {
+                  _requestStaticIp = value;
+                });
+              },
+            ),
+            if (_requestStaticIp) ...[
+              const SizedBox(height: 16),
+              TextFormField(
+                controller: _staticIpController,
+                style: TextStyle(color: AppTheme.textPrimary),
+                keyboardType: TextInputType.number,
+                decoration: InputDecoration(
+                  labelText: 'IPv4 address',
+                  hintText: '10.8.0.4',
+                  prefixIcon: Icon(
+                    Icons.pin_outlined,
+                    color: AppTheme.textSecondary,
+                  ),
+                ),
+              ),
+            ],
+          ] else ...[
+            Divider(color: AppTheme.dividerColor, height: 24),
+            _buildSwitchTile(
+              icon: Icons.language_outlined,
+              title: 'IPv6',
+              subtitle: 'Enable IPv6 on the tunnel',
+              value: _ipv6Enabled,
+              help:
+                  'Adds an IPv6 ULA address, DNS and default route to the '
+                  'tunnel.',
+              onChanged: (value) {
+                setState(() {
+                  _ipv6Enabled = value;
+                });
+              },
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildProtocolOptionsSection() {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 19),
+      decoration: BoxDecoration(
+        color: AppTheme.cardColor,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Column(
+        children: _protocol == VpnProtocol.sstp
+            ? _buildSstpOptions()
+            : _buildSoftetherOptions(),
+      ),
+    );
+  }
+
+  /// SSTP-only options: proxy and PPP authentication.
+  List<Widget> _buildSstpOptions() {
+    return [
+      Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.security, color: AppTheme.primaryColor),
+              SizedBox(width: 12),
+              Text(
+                'Proxy',
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w500,
+                  color: AppTheme.textPrimary,
+                ),
+              ),
+            ],
+          ),
+          Switch(
+            value: _proxyEnabled,
+            onChanged: (value) {
+              setState(() {
+                _proxyEnabled = value;
+              });
+            },
+          ),
+        ],
+      ),
+      if (_proxyEnabled) ...[
+        const SizedBox(height: 16),
+        TextFormField(
+          controller: _proxyHostController,
+          style: TextStyle(color: AppTheme.textPrimary),
+          decoration: InputDecoration(
+            labelText: 'Proxy Host',
+            hintText: 'proxy.example.com',
+            prefixIcon: Icon(
+              Icons.computer_outlined,
+              color: AppTheme.textSecondary,
+            ),
+          ),
+        ),
+        const SizedBox(height: 16),
+        TextFormField(
+          controller: _proxyPortController,
+          style: TextStyle(color: AppTheme.textPrimary),
+          keyboardType: TextInputType.number,
+          decoration: InputDecoration(
+            labelText: 'Proxy Port',
+            hintText: '8080',
+            prefixIcon: Icon(
+              Icons.numbers_outlined,
+              color: AppTheme.textSecondary,
+            ),
+          ),
+        ),
+      ],
+      Divider(color: AppTheme.dividerColor, height: 32),
+      Row(
+        children: [
+          Icon(Icons.lock_outline, color: AppTheme.primaryColor),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              'Authentication',
+              style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w500,
+                color: AppTheme.textPrimary,
+              ),
+            ),
+          ),
+          _helpIcon(
+            'Authentication',
+            'PPP authentication method. Auto tries MSCHAPv2 first, then '
+                'PAP if the server rejects it.',
+          ),
+          DropdownButton<String>(
+            value: _authProtocol,
+            dropdownColor: AppTheme.cardColor,
+            style: TextStyle(color: AppTheme.textPrimary),
+            underline: const SizedBox(),
+            items: const [
+              DropdownMenuItem(
+                value: 'AUTO',
+                child: Text('Auto', style: TextStyle(fontSize: 14)),
+              ),
+              DropdownMenuItem(value: 'MSCHAPv2', child: Text('MSCHAPv2')),
+              DropdownMenuItem(value: 'PAP', child: Text('PAP')),
+            ],
+            onChanged: (value) {
+              if (value != null) {
+                setState(() {
+                  _authProtocol = value;
+                });
+              }
+            },
+          ),
+        ],
+      ),
+      if (_authProtocol == 'AUTO')
+        Padding(
+          padding: const EdgeInsets.only(top: 6),
+          child: Text(
+            'Tries MSCHAPv2 first, then PAP if the server rejects it.',
+            style: TextStyle(fontSize: 11, color: AppTheme.textSecondary),
+          ),
+        ),
+      const SizedBox(height: 16),
+      TextFormField(
+        controller: _authTimeoutController,
+        style: TextStyle(color: AppTheme.textPrimary),
+        keyboardType: TextInputType.number,
+        decoration: InputDecoration(
+          labelText: 'Authentication timeout (s)',
+          hintText: '5',
+          prefixIcon: Icon(Icons.timer_outlined, color: AppTheme.textSecondary),
+        ),
+      ),
+    ];
+  }
+
+  /// SoftEther-only session and authentication options.
+  List<Widget> _buildSoftetherOptions() {
+    return [
+      Row(
+        children: [
+          Expanded(
+            child: TextFormField(
+              key: const ValueKey('softether_tcp_connections'),
+              controller: _seTcpConnectionsController,
+              style: TextStyle(color: AppTheme.textPrimary),
+              keyboardType: TextInputType.number,
+              decoration: const InputDecoration(
+                labelText: 'Number of TCP connections (1-8)',
+                hintText: '2',
+              ),
+              validator: (value) {
+                final n = int.tryParse((value ?? '').trim());
+                if (n == null || n < 1 || n > 8) {
+                  return 'Enter a value between 1 and 8';
+                }
+                return null;
+              },
+            ),
+          ),
+          _helpIcon(
+            'Number of TCP connections',
+            'How many parallel TCP connections the client may open (1-8). '
+                'More connections can raise throughput on fast links but '
+                'cost battery. The server may allow fewer; the connection '
+                'log shows how many are actually up. Default 2.',
+          ),
+        ],
+      ),
+      const SizedBox(height: 16),
+      Row(
+        children: [
+          Expanded(
+            child: TextFormField(
+              key: const ValueKey('softether_establish_interval'),
+              controller: _seIntervalController,
+              style: TextStyle(color: AppTheme.textPrimary),
+              keyboardType: TextInputType.number,
+              decoration: const InputDecoration(
+                labelText: 'Establishing interval (ms)',
+                hintText: '1000',
+              ),
+            ),
+          ),
+          _helpIcon(
+            'Establishing interval',
+            'Milliseconds to wait between opening additional connections, '
+                'so they are not established all at once. Default 1000 ms.',
+          ),
+        ],
+      ),
+      Divider(color: AppTheme.dividerColor, height: 24),
+      _buildSwitchTile(
+        icon: Icons.enhanced_encryption_outlined,
+        title: 'Encrypt VPN Session with SSL',
+        subtitle: 'Encrypt the session data channel',
+        value: _seEncrypt,
+        help:
+            'On: the data channel runs inside TLS. Off: the login handshake '
+            'still runs over TLS, but the tunnel data is sent unencrypted '
+            'on the raw TCP connection, exactly like the Windows client. '
+            'The negotiated state is shown in the connection log.',
+        onChanged: (value) {
+          setState(() {
+            _seEncrypt = value;
+          });
+        },
+      ),
+      Divider(color: AppTheme.dividerColor, height: 24),
+      _buildSwitchTile(
+        icon: Icons.speed_outlined,
+        title: 'Disable UDP Acceleration',
+        subtitle: 'Connect over TCP only',
+        value: _seDisableUdpAcceleration,
+        help:
+            'On by default: this client connects over TCP. Turn it off '
+            'to let the client try SoftEther UDP acceleration when the '
+            'server advertises a UDP port.',
+        onChanged: (value) {
+          setState(() {
+            _seDisableUdpAcceleration = value;
+          });
+        },
+      ),
+      Divider(color: AppTheme.dividerColor, height: 24),
+      _buildSwitchTile(
+        icon: Icons.phone_in_talk_outlined,
+        title: 'Disable VoIP / QoS Functions',
+        subtitle: 'Turn off SoftEther VoIP/QoS handling',
+        value: _seDisableQos,
+        help:
+            'Off by default (QoS enabled). Turn it on to disable the '
+            'SoftEther VoIP/QoS functions.',
+        onChanged: (value) {
+          setState(() {
+            _seDisableQos = value;
+          });
+        },
+      ),
+      Divider(color: AppTheme.dividerColor, height: 24),
+      Row(
+        children: [
+          Icon(Icons.key_outlined, color: AppTheme.primaryColor),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              'Authentication method',
+              style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w500,
+                color: AppTheme.textPrimary,
+              ),
+            ),
+          ),
+          _helpIcon(
+            'Authentication method',
+            'SoftEther authentication method. Auto uses the hashed password '
+                'when a username is set, otherwise anonymous. Plain password '
+                'is for RADIUS servers.',
+          ),
+          DropdownButton<String>(
+            value: _seAuthMethod,
+            dropdownColor: AppTheme.cardColor,
+            style: TextStyle(color: AppTheme.textPrimary),
+            underline: const SizedBox(),
+            items: const [
+              DropdownMenuItem(
+                value: 'AUTO',
+                child: Text('Auto', style: TextStyle(fontSize: 14)),
+              ),
+              DropdownMenuItem(
+                value: 'ANONYMOUS',
+                child: Text('Anonymous', style: TextStyle(fontSize: 14)),
+              ),
+              DropdownMenuItem(
+                value: 'PASSWORD',
+                child: Text('Password', style: TextStyle(fontSize: 14)),
+              ),
+              DropdownMenuItem(
+                value: 'PLAIN_PASSWORD',
+                child: Text('Plain password', style: TextStyle(fontSize: 14)),
+              ),
+            ],
+            onChanged: (value) {
+              if (value != null) {
+                setState(() {
+                  _seAuthMethod = value;
+                });
+              }
+            },
+          ),
+        ],
+      ),
+    ];
   }
 
   Widget _buildRoutingSection() {
@@ -1389,123 +1547,6 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
     );
   }
 
-  Widget _buildAdvancedSection() {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 19),
-      decoration: BoxDecoration(
-        color: AppTheme.cardColor,
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Column(
-        children: [
-          _buildSwitchTile(
-            icon: Icons.verified_user_outlined,
-            title: 'Verify Hostname',
-            subtitle: 'Validate server hostname',
-            value: _verifyHostName,
-            onChanged: (value) {
-              setState(() {
-                _verifyHostName = value;
-              });
-            },
-          ),
-          Divider(color: AppTheme.dividerColor, height: 24),
-          _buildSwitchTile(
-            icon: Icons.security_outlined,
-            title: 'Verify SSL Certificate',
-            subtitle: 'Validate SSL certificate',
-            value: _verifySSLCert,
-            onChanged: (value) {
-              setState(() {
-                _verifySSLCert = value;
-              });
-            },
-          ),
-          Divider(color: AppTheme.dividerColor, height: 24),
-          Row(
-            children: [
-              Icon(Icons.lock_clock_outlined, color: AppTheme.primaryColor),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Text(
-                  'SSL Version',
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w500,
-                    color: AppTheme.textPrimary,
-                  ),
-                ),
-              ),
-              _helpIcon(
-                'SSL Version',
-                'Pin a TLS version. Auto tries TLS 1.3 first, then falls back '
-                    'to 1.2, 1.1 and 1.0.',
-              ),
-              DropdownButton<String>(
-                value: _sslVersion,
-                dropdownColor: AppTheme.cardColor,
-                style: TextStyle(color: AppTheme.textPrimary),
-                underline: const SizedBox(),
-                items: const [
-                  DropdownMenuItem(
-                    value: 'AUTO',
-                    child: Text('Auto', style: TextStyle(fontSize: 14)),
-                  ),
-                  DropdownMenuItem(value: 'TLSv1', child: Text('TLS 1.0')),
-                  DropdownMenuItem(value: 'TLSv1_1', child: Text('TLS 1.1')),
-                  DropdownMenuItem(value: 'TLSv1_2', child: Text('TLS 1.2')),
-                  DropdownMenuItem(value: 'TLSv1_3', child: Text('TLS 1.3')),
-                ],
-                onChanged: (value) {
-                  if (value != null) {
-                    setState(() {
-                      _sslVersion = value;
-                    });
-                  }
-                },
-              ),
-            ],
-          ),
-          if (_sslVersion == 'AUTO')
-            Padding(
-              padding: const EdgeInsets.only(top: 6),
-              child: Text(
-                'Tries TLS 1.3 first, then falls back to 1.2, 1.1 and 1.0.',
-                style: TextStyle(fontSize: 11, color: AppTheme.textSecondary),
-              ),
-            ),
-          Divider(color: AppTheme.dividerColor, height: 24),
-          _buildSwitchTile(
-            icon: Icons.dns_outlined,
-            title: 'Custom SNI',
-            subtitle: 'Override the TLS server name (SNI)',
-            value: _useCustomSni,
-            onChanged: (value) {
-              setState(() {
-                _useCustomSni = value;
-              });
-            },
-          ),
-          if (_useCustomSni) ...[
-            const SizedBox(height: 16),
-            TextFormField(
-              controller: _sniController,
-              style: TextStyle(color: AppTheme.textPrimary),
-              decoration: InputDecoration(
-                labelText: 'SNI Hostname',
-                hintText: 'example.com',
-                prefixIcon: Icon(
-                  Icons.dns_outlined,
-                  color: AppTheme.textSecondary,
-                ),
-              ),
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-
   Widget _buildSwitchTile({
     required IconData icon,
     required String title,
@@ -1585,13 +1626,14 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
     );
   }
 
-  /// A full reference of every option, grouped by protocol.
+  /// A full reference of every option, grouped into common and protocol-only
+  /// settings.
   void _showHelpDialog() {
-    const sstpHelp = <(String, String)>[
+    const commonHelp = <(String, String)>[
       (
         'Protocol',
         'SSTP connects with Microsoft SSTP over TLS. SoftEther connects to '
-            "the server's SSL-VPN (TCP) endpoint and uses the SoftEther "
+            "the server's SSL-VPN (TCP) endpoint and joins the SoftEther "
             'virtual hub.',
       ),
       (
@@ -1603,77 +1645,69 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
         'Login credentials. VPN Gate public servers use vpn / vpn.',
       ),
       (
-        'Virtual hub / Client MAC',
-        'SoftEther only. The virtual hub to join ("VPNGATE" for public VPN '
-            'Gate servers). The client MAC is optional; leave it empty to let '
-            'the app derive a stable address.',
-      ),
-      (
-        'Custom DNS / Request DNS from server',
+        'DNS Settings',
         'Custom DNS overrides the resolver. "Request DNS from server" asks the '
-            'VPN server for its own DNS servers.',
-      ),
-      ('Proxy', 'Route the SSTP connection through an HTTP proxy.'),
-      (
-        'MTU / MRU',
-        'Maximum transmission/receive unit of the tunnel. Lower it if large '
-            'packets are dropped (e.g. 1400).',
+            'VPN server for its own DNS servers; when off, only Custom DNS is '
+            'used. Both apply to SSTP and SoftEther.',
       ),
       (
-        'Authentication',
-        'PPP authentication method. Auto tries MSCHAPv2 first, then PAP.',
+        'Security / TLS',
+        'Verify SSL Certificate validates the server certificate chain against '
+            "Android's trusted CAs (and any certificates imported below). It "
+            'is off by default because many public VPN Gate and self-hosted '
+            'servers use self-signed certificates. Verify Hostname additionally '
+            'requires the certificate to match the host you connect to. SSL '
+            'Version pins a TLS version, and Custom SNI overrides the TLS '
+            'server name. All of these apply to both SSTP and SoftEther.',
       ),
       (
-        'Authentication timeout',
-        'Seconds to wait for the PPP authentication reply.',
+        'Tunnel',
+        'MTU is the tunnel maximum transmission unit; lower it if large '
+            'packets are dropped (e.g. 1400). SSTP also has MRU. IPv6 can be '
+            'enabled on both protocols; SSTP additionally offers IPv4 over PPP '
+            'and Static IPv4.',
       ),
       (
-        'IPv4 / IPv6 / Static IPv4',
-        'Which address families to negotiate over PPP, and whether to request '
-            'a fixed IPv4 address instead of DHCP.',
-      ),
-      (
-        'Default route / Route private addresses',
-        'Send all traffic through the VPN, and/or add routes for the private '
-            'IPv4 ranges.',
+        'Routing',
+        'Default route sends all traffic through the VPN; "Route private '
+            'addresses" adds routes for the private IPv4 ranges.',
       ),
       (
         'App Routing',
         'Allow-list: when enabled, only the selected apps use the tunnel.',
       ),
       (
-        'Auto reconnection',
+        'Reconnection',
         'Reconnect automatically after a drop, with a retry count and interval.',
       ),
       (
-        'Verify Hostname / Verify SSL Certificate',
-        'Validate the server certificate. Off by default because VPN servers '
-            'commonly use self-signed certificates.',
-      ),
-      (
-        'SSL Version',
-        'Pin a TLS version. Auto tries 1.3 first, then falls back to 1.2/1.1/1.0.',
-      ),
-      (
-        'Custom SNI',
-        'Override the TLS server name (SNI) sent during the handshake.',
-      ),
-      (
         'Certificate',
-        'Import a custom CA certificate used to validate the server.',
+        'Import CA certificates (PEM) used when Verify SSL Certificate is on. '
+            'Works for both SSTP and SoftEther.',
       ),
     ];
 
+    const sstpHelp = <(String, String)>[
+      ('Proxy', 'Route the SSTP connection through an HTTP proxy.'),
+      (
+        'PPP Authentication',
+        'PPP authentication method. Auto tries MSCHAPv2 first, then PAP if the '
+            'server rejects it.',
+      ),
+      (
+        'Authentication timeout',
+        'Seconds to wait for the PPP authentication reply.',
+      ),
+      (
+        'MRU',
+        'Maximum receive unit of the PPP tunnel. Lower it if large packets '
+            'are dropped (e.g. 1400).',
+      ),
+      ('IPv4', 'Enable IPv4 over PPP.'),
+      ('Static IPv4', 'Request a fixed IPv4 address instead of DHCP.'),
+    ];
+
     const softetherHelp = <(String, String)>[
-      (
-        'Protocol',
-        'SoftEther connects to the server\'s SSL-VPN (TCP) endpoint and joins '
-            'the SoftEther virtual hub. PPP, proxy and TLS options do not apply.',
-      ),
-      (
-        'Host / Port / Username / Password',
-        'SSL-VPN endpoint and credentials. VPN Gate uses vpn / vpn on port 443.',
-      ),
       (
         'Virtual hub',
         'The SoftEther virtual hub to join. VPN Gate public servers use '
@@ -1684,7 +1718,6 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
         'Optional L2 address. Leave empty to derive a stable address from the '
             'server, which avoids ARP flapping on local-bridge servers.',
       ),
-      ('Custom DNS', 'Override the resolver pushed by the server.'),
       (
         'Number of TCP connections',
         'How many parallel TCP connections the client may open (1-8). More '
@@ -1697,7 +1730,6 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
         'Milliseconds to wait between opening additional connections, so they '
             'are not established all at once. Default 1000 ms.',
       ),
-      ('MTU', 'Tunnel MTU. Lower it if large packets are dropped (e.g. 1400).'),
       (
         'Encrypt VPN Session with SSL',
         'On: the data channel runs inside TLS. Off: the login handshake still '
@@ -1716,12 +1748,10 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
         'Turn off SoftEther VoIP/QoS handling. Off by default (QoS enabled).',
       ),
       (
-        'Verify SSL Certificate',
-        "Validate the server certificate chain and hostname against Android's "
-            'trusted CAs. Off by default because many public VPN Gate and '
-            'self-hosted SoftEther servers use self-signed certificates; '
-            'connections to servers whose certificate is not trusted by '
-            'Android will fail.',
+        'Authentication method',
+        'SoftEther authentication method. Auto uses the hashed password when a '
+            'username is set, otherwise anonymous. Plain password is for '
+            'RADIUS servers.',
       ),
     ];
 
@@ -1738,10 +1768,13 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
           child: ListView(
             shrinkWrap: true,
             children: [
-              _helpSectionHeader('SSTP'),
+              _helpSectionHeader('Common settings'),
+              ...commonHelp.map(_helpEntry),
+              const SizedBox(height: 16),
+              _helpSectionHeader('SSTP only'),
               ...sstpHelp.map(_helpEntry),
               const SizedBox(height: 16),
-              _helpSectionHeader('SoftEther'),
+              _helpSectionHeader('SoftEther only'),
               ...softetherHelp.map(_helpEntry),
             ],
           ),
@@ -1846,8 +1879,8 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
                   ),
                   SizedBox(height: 4),
                   Text(
-                    'Import CA certificates used when Verify SSL Certificate '
-                    'is on',
+                    'Import CA certificates (PEM) used when Verify SSL '
+                    'Certificate is on. Works for both SSTP and SoftEther.',
                     style: TextStyle(
                       fontSize: 14,
                       color: AppTheme.textSecondary,
@@ -1924,6 +1957,7 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
       seEncrypt: _seEncrypt,
       seDisableUdpAcceleration: _seDisableUdpAcceleration,
       seDisableQos: _seDisableQos,
+      seAuthMethod: _seAuthMethod,
       // Keep the parsed UDP port from the public server list, if any.
       seUdpPort: current.seUdpPort,
     );

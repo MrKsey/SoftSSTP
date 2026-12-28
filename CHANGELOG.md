@@ -1,5 +1,21 @@
 # Changelog
 
+## [1.9.0] - 2026-12-29
+
+**What's new**
+
+- Both protocols now share one settings layout: Profile, Server, DNS, Security, Tunnel, Protocol Options, Routing, App Routing, Reconnection and Certificate. Common options are in the same place for SSTP and SoftEther, and only protocol-specific options stay in "Protocol Options".
+- SoftEther now supports the shared TLS options that SSTP already had: a separate "Verify Hostname" switch (independent of certificate chain verification), TLS version selection (Auto negotiates TLS 1.3 down to 1.0; a single version can be pinned), Custom SNI, "Request DNS from server" and the IPv6 tunnel switch. All of them are saved in the profile and exported/imported with it.
+- SoftEther: added the "Authentication method" option (Auto, Anonymous, Password, Plain password for RADIUS).
+- "Add Certificate" now works for both protocols: imported PEM CA certificates are copied into the app's private storage and used by SSTP and SoftEther when "Verify SSL Certificate" is on.
+- New profile field `seAuthMethod` is included in profile export/import; older exported profiles import with sensible defaults.
+
+**Fixes**
+
+- SSTP: a certificate verification failure is now reported as its own error instead of "TLS handshake failed". Auto mode no longer retries other TLS versions when the certificate itself is untrusted, and the app explains how to fix it (turn off Verify SSL Certificate, import the CA, or connect by the hostname on the certificate).
+- SSTP: a hostname mismatch is reported separately with a clear message; the connection log records the full certificate error chain.
+- SoftEther: certificate chain and hostname verification failures are reported separately, with the OpenSSL reason shown in the app and in the connection log.
+
 ## [1.8.2] - 2026-12-28
 
 **Fixes**

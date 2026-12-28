@@ -32,7 +32,18 @@ class SoftetherServer {
   /// DNS server pushed to the tunnel.
   final String dns;
 
+  /// True when [dns] is a user-chosen resolver that should be used in addition
+  /// to (or instead of) the DNS servers received from the server.
+  final bool useCustomDns;
+
+  /// Ask the server for DNS servers through DHCP. When false only the profile's
+  /// [dns] resolver is used.
+  final bool requestDns;
+
   final int mtu;
+
+  /// Enable the IPv6 ULA address, DNS and default route on the tunnel.
+  final bool ipv6Enabled;
 
   /// Route all traffic through the tunnel.
   final bool addDefaultRoute;
@@ -89,11 +100,28 @@ class SoftetherServer {
   /// tunnel drains the battery less. Data still arrives immediately.
   final bool powerSaving;
 
-  /// Verify the server TLS certificate (chain and hostname) against Android's
-  /// system trust store. Off by default: many public VPN Gate and self-hosted
-  /// SoftEther servers use self-signed certificates, so enabling it breaks
-  /// connections to servers whose certificate is not trusted by Android.
+  /// Verify the server TLS certificate chain against Android's system trust
+  /// store. Off by default: many public VPN Gate and self-hosted SoftEther
+  /// servers use self-signed certificates, so enabling it breaks connections to
+  /// servers whose certificate is not trusted by Android.
   final bool verifyCert;
+
+  /// Verify that the server certificate matches [host] (DNS name or IP).
+  /// Independent of [verifyCert]: it can be used with a trust-all context to
+  /// reject a certificate issued for a different host.
+  final bool verifyHost;
+
+  /// TLS version selection: AUTO (TLS 1.0-1.3), TLSv1, TLSv1_1, TLSv1_2 or
+  /// TLSv1_3.
+  final String sslVersion;
+
+  /// Override the TLS server name (SNI) sent during the handshake.
+  final bool useCustomSni;
+  final String customSni;
+
+  /// SoftEther authentication method: AUTO, ANONYMOUS, PASSWORD or
+  /// PLAIN_PASSWORD.
+  final String authMethod;
 
   const SoftetherServer({
     required this.host,
@@ -104,7 +132,10 @@ class SoftetherServer {
     this.clientMac = '',
     this.sessionName = 'SoftEther VPN',
     this.dns = '8.8.8.8',
+    this.useCustomDns = false,
+    this.requestDns = true,
     this.mtu = 1500,
+    this.ipv6Enabled = true,
     this.addDefaultRoute = true,
     this.routePrivateAddresses = false,
     this.reconnectionEnabled = false,
@@ -122,6 +153,11 @@ class SoftetherServer {
     this.qos = true,
     this.powerSaving = false,
     this.verifyCert = false,
+    this.verifyHost = false,
+    this.sslVersion = 'AUTO',
+    this.useCustomSni = false,
+    this.customSni = '',
+    this.authMethod = 'AUTO',
   });
 
   Map<String, dynamic> toMap() => {
@@ -133,7 +169,10 @@ class SoftetherServer {
         'clientMac': clientMac,
         'sessionName': sessionName,
         'dns': dns,
+        'useCustomDns': useCustomDns,
+        'requestDns': requestDns,
         'mtu': mtu,
+        'ipv6Enabled': ipv6Enabled,
         'addDefaultRoute': addDefaultRoute,
         'routePrivateAddresses': routePrivateAddresses,
         'reconnectionEnabled': reconnectionEnabled,
@@ -151,6 +190,11 @@ class SoftetherServer {
         'qos': qos,
         'powerSaving': powerSaving,
         'verifyCert': verifyCert,
+        'verifyHost': verifyHost,
+        'sslVersion': sslVersion,
+        'useCustomSni': useCustomSni,
+        'customSni': customSni,
+        'authMethod': authMethod,
       };
 }
 

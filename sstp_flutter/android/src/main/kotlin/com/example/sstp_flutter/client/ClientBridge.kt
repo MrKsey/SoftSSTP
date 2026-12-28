@@ -68,6 +68,11 @@ internal enum class Result {
     ERR_UNEXPECTED_MESSAGE, // the data can be parsed, but it's received in the wrong time
     ERR_PARSING_FAILED,
     ERR_VERIFICATION_FAILED,
+    // The TLS server certificate did not pass chain verification, or did not
+    // match the connected hostname. Distinct from ERR_UNEXPECTED_MESSAGE so the
+    // app does not retry other TLS versions for a deterministic failure.
+    ERR_CERTIFICATE_FAILED,
+    ERR_HOSTNAME_FAILED,
 
     // for SSTP
     ERR_NEGATIVE_ACKNOWLEDGED,

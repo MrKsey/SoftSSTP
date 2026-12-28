@@ -22,8 +22,10 @@ import kotlinx.coroutines.withTimeoutOrNull
 import vn.unlimit.softether.SoftEtherVpnService
 import vn.unlimit.softether.SoftEtherLog
 import vn.unlimit.softether.SoftEtherTrafficSnapshot
+import vn.unlimit.softether.client.DhcpResult
 import vn.unlimit.softether.client.SoftEtherClient
 import vn.unlimit.softether.client.protocol.KeepAliveManager
+import vn.unlimit.softether.model.AuthMethod
 import vn.unlimit.softether.model.ClientInfo
 import vn.unlimit.softether.model.ConnectionConfig
 import vn.unlimit.softether.model.ConnectionException
@@ -290,11 +292,13 @@ class ConnectionController(
                     // If performConnect returns, it means success (currentState == CONNECTED)
                     return
                 } catch (e: Exception) {
-                    // Certificate verification failure is deterministic: retrying
-                    // the same server cannot succeed. Report it right away.
+                    // Certificate and hostname verification failures are
+                    // deterministic: retrying the same server cannot succeed.
+                    // Report them right away.
                     if (e is ConnectionException &&
-                        e.errorCode == SoftEtherError.ERR_CERT_VERIFY) {
-                        Log.e(TAG, "Certificate verification failed, not retrying", e)
+                        (e.errorCode == SoftEtherError.ERR_CERT_VERIFY ||
+                            e.errorCode == SoftEtherError.ERR_HOST_VERIFY)) {
+                        Log.e(TAG, "TLS verification failed, not retrying", e)
                         currentState = ConnectionState.DISCONNECTED
                         onError(e.message ?: "TLS certificate verification failed")
                         return
@@ -407,6 +411,91 @@ class ConnectionController(
     }
 
     /**
+     * Applies the profile's TLS options to the active native handle: certificate
+     * chain verification, separate hostname verification, TLS version selection,
+     * custom SNI and the imported CA directory. Must run before connect so both
+     * the primary and the additional TCP links use the same settings.
+     */
+    private fun applyTlsOptions() {
+        client.nativeSetOption(
+            nativeHandle,
+            SoftEtherClient.OPTION_VERIFY_CERT,
+            if (config.verifyCert) 1L else 0L
+        )
+        client.nativeSetOption(
+            nativeHandle,
+            SoftEtherClient.OPTION_VERIFY_HOST,
+            if (config.verifyHost) 1L else 0L
+        )
+        client.nativeSetOption(
+            nativeHandle,
+            SoftEtherClient.OPTION_TLS_VERSION,
+            tlsVersionCode(config.sslVersion).toLong()
+        )
+        client.setSni(
+            if (config.useCustomSni && config.customSni.isNotBlank()) config.customSni.trim() else null
+        )
+        client.setCaDir(config.caDir.ifBlank { null })
+        SoftEtherLog.append(
+            "SESSION",
+            "TLS: verifyCert=${config.verifyCert} verifyHost=${config.verifyHost} " +
+                "version=${config.sslVersion.ifBlank { "AUTO" }} " +
+                "sni=${if (config.useCustomSni && config.customSni.isNotBlank()) config.customSni.trim() else "<host>"} " +
+                "caDir=${config.caDir.ifBlank { "<system>" }}"
+        )
+    }
+
+    /** Maps the profile's TLS version string to the native version code. */
+    private fun tlsVersionCode(version: String): Int = when (version) {
+        "TLSv1" -> 1
+        "TLSv1_1" -> 2
+        "TLSv1_2" -> 3
+        "TLSv1_3" -> 4
+        else -> 0 // AUTO: TLS 1.0-1.3
+    }
+
+    /** Maps the profile's auth method to the native CLIENT_AUTHTYPE_* value. */
+    private fun authTypeFor(method: AuthMethod): Int = when (method) {
+        AuthMethod.ANONYMOUS -> 3 // explicit anonymous (0 is auto-detect in native)
+        AuthMethod.PASSWORD -> 1
+        AuthMethod.PLAIN_PASSWORD -> 2
+        AuthMethod.AUTO -> 0
+    }
+
+    /**
+     * Primary DNS server for the TUN interface. With "Request DNS from server"
+     * on, the DHCP lease wins and the profile's Custom DNS is used as the
+     * secondary resolver; with it off only the profile DNS is used.
+     */
+    private fun resolvePrimaryDns(config: ConnectionConfig, dhcpResult: DhcpResult): String {
+        val dhcpPrimary = dhcpResult.dnsServer.takeIf { it.isNotBlank() && it != "0.0.0.0" }
+        return if (config.requestDns) {
+            dhcpPrimary ?: config.dnsServer
+        } else {
+            config.dnsServer
+        }
+    }
+
+    /** Secondary DNS server paired with [primary]; never duplicates it. */
+    private fun resolveSecondaryDns(
+        config: ConnectionConfig,
+        dhcpResult: DhcpResult,
+        primary: String
+    ): String {
+        val dhcpSecondary = dhcpResult.dnsServer2.takeIf { it.isNotBlank() && it != "0.0.0.0" }
+        if (!config.requestDns) {
+            return config.secondaryDnsServer
+        }
+        if (config.useCustomDns && config.dnsServer.isNotBlank() && config.dnsServer != primary) {
+            return config.dnsServer
+        }
+        if (dhcpSecondary != null && dhcpSecondary != primary) {
+            return dhcpSecondary
+        }
+        return config.secondaryDnsServer
+    }
+
+    /**
      * Applies the idle wait to the active native handle. poll() still returns on
      * the first byte, so this only changes how often an idle tunnel wakes the
      * CPU. Both the energy-saving switch and the screen state stretch it; the
@@ -514,9 +603,12 @@ class ConnectionController(
             "Requested: tcpConnections=${config.maxConnections} " +
                 "establishInterval=${config.establishIntervalMs}ms " +
                 "sslEncrypt=${config.useEncrypt} " +
-                "tlsVerify=${config.verifyCert} " +
+                "tlsVerify=${config.verifyCert} verifyHost=${config.verifyHost} " +
+                "tlsVersion=${config.sslVersion} " +
                 "udpAcceleration=${if (config.useUdp) "on" else "off"} " +
-                "qos=${if (config.qos) "on" else "off"} udpPort=${config.udpPort}"
+                "qos=${if (config.qos) "on" else "off"} udpPort=${config.udpPort} " +
+                "ipv6=${if (config.ipv6Enabled) "on" else "off"} " +
+                "requestDns=${config.requestDns} customDns=${if (config.useCustomDns) config.dnsServer else "off"}"
         )
         // Fresh session: forget the previous counters so the first check always logs.
         lastLoggedConnectionCount = -1
@@ -597,11 +689,7 @@ class ConnectionController(
 
         // Set timeout
         client.setTimeout(config.connectTimeoutMs)
-        client.nativeSetOption(
-            nativeHandle,
-            SoftEtherClient.OPTION_VERIFY_CERT,
-            if (config.verifyCert) 1L else 0L
-        )
+        applyTlsOptions()
         applyPowerSaving()
 
 
@@ -632,13 +720,7 @@ class ConnectionController(
         Log.d(TAG, "Connecting with hub: $hubName")
         SoftEtherLog.append("PHASE", "Connecting (TLS/handshake/auth) to hub '$hubName'…")
         if (config.authMethod != vn.unlimit.softether.model.AuthMethod.AUTO) {
-            val authTypeInt = when (config.authMethod) {
-                vn.unlimit.softether.model.AuthMethod.ANONYMOUS -> 0
-                vn.unlimit.softether.model.AuthMethod.PASSWORD -> 1
-                vn.unlimit.softether.model.AuthMethod.PLAIN_PASSWORD -> 2
-                vn.unlimit.softether.model.AuthMethod.AUTO -> 0
-            }
-            client.nativeSetAuthType(nativeHandle, authTypeInt)
+            client.nativeSetAuthType(nativeHandle, authTypeFor(config.authMethod))
         }
         startNativeStateMonitor()
         // Protect additional TCP sockets from the tunnel before they connect.
@@ -713,7 +795,12 @@ class ConnectionController(
                 if (!nativeDetail.isNullOrBlank()) append(": $nativeDetail")
                 if (result == SoftEtherError.ERR_CERT_VERIFY) {
                     append(". If the server uses a self-signed certificate, ")
-                    append("turn off 'Verify SSL Certificate' in the profile.")
+                    append("turn off 'Verify SSL Certificate' in the profile, ")
+                    append("or import its CA under Add Certificate.")
+                } else if (result == SoftEtherError.ERR_HOST_VERIFY) {
+                    append(". The certificate does not match the server hostname. ")
+                    append("Connect using the hostname on the certificate, or turn off ")
+                    append("'Verify Hostname' in the profile.")
                 }
             }
             lastErrorMessage = detail
@@ -805,11 +892,12 @@ class ConnectionController(
         )
         assignedLocalIp = dhcpResult.assignedIp
         // Update config with DHCP-assigned values
+        val primaryDns = resolvePrimaryDns(config, dhcpResult)
         val dhcpConfig = config.copy(
             localAddress = dhcpResult.assignedIp,
             prefixLength = dhcpResult.prefixLength,
-            dnsServer = if (dhcpResult.dnsServer != "0.0.0.0") dhcpResult.dnsServer else config.dnsServer,
-            secondaryDnsServer = if (dhcpResult.dnsServer2 != "0.0.0.0") dhcpResult.dnsServer2 else config.secondaryDnsServer
+            dnsServer = primaryDns,
+            secondaryDnsServer = resolveSecondaryDns(config, dhcpResult, primaryDns)
         )
         val pfd = service.establishVpnInterface(dhcpConfig)
             ?: throw Exception("Failed to establish VPN interface")
@@ -1451,11 +1539,7 @@ class ConnectionController(
         )
 
         client.setTimeout(config.connectTimeoutMs)
-        client.nativeSetOption(
-            nativeHandle,
-            SoftEtherClient.OPTION_VERIFY_CERT,
-            if (config.verifyCert) 1L else 0L
-        )
+        applyTlsOptions()
 
         // Re-apply the client MAC to the fresh reconnect handle.
         applyClientMac()
@@ -1465,13 +1549,7 @@ class ConnectionController(
         // Set auth type
         val hubName = config.virtualHub.ifEmpty { "VPN" }
         if (config.authMethod != vn.unlimit.softether.model.AuthMethod.AUTO) {
-            val authTypeInt = when (config.authMethod) {
-                vn.unlimit.softether.model.AuthMethod.ANONYMOUS -> 0
-                vn.unlimit.softether.model.AuthMethod.PASSWORD -> 1
-                vn.unlimit.softether.model.AuthMethod.PLAIN_PASSWORD -> 2
-                vn.unlimit.softether.model.AuthMethod.AUTO -> 0
-            }
-            client.nativeSetAuthType(nativeHandle, authTypeInt)
+            client.nativeSetAuthType(nativeHandle, authTypeFor(config.authMethod))
         }
 
         // Re-apply SoftEther session options to the fresh reconnect handle.
@@ -1570,11 +1648,12 @@ class ConnectionController(
         }
         Log.d(TAG, "DHCP success on reconnect: IP=${dhcpResult.assignedIp}/${dhcpResult.prefixLength}")
         assignedLocalIp = dhcpResult.assignedIp
+        val primaryDns = resolvePrimaryDns(config, dhcpResult)
         val dhcpConfig = config.copy(
             localAddress = dhcpResult.assignedIp,
             prefixLength = dhcpResult.prefixLength,
-            dnsServer = if (dhcpResult.dnsServer != "0.0.0.0") dhcpResult.dnsServer else config.dnsServer,
-            secondaryDnsServer = if (dhcpResult.dnsServer2 != "0.0.0.0") dhcpResult.dnsServer2 else config.secondaryDnsServer
+            dnsServer = primaryDns,
+            secondaryDnsServer = resolveSecondaryDns(config, dhcpResult, primaryDns)
         )
         val pfd = service.establishVpnInterface(dhcpConfig)
             ?: throw Exception("Failed to establish VPN interface during reconnect")

@@ -92,6 +92,7 @@ class VpnProvider extends ChangeNotifier {
   bool _seDisableUdpAcceleration = true;
   int _seUdpPort = 0;
   bool _seDisableQos = false;
+  String _seAuthMethod = 'AUTO';
 
   /// Connection logging. Off by default: the log is a diagnostics tool, so it
   /// has to be switched on deliberately rather than run for every user.
@@ -294,6 +295,7 @@ class VpnProvider extends ChangeNotifier {
   bool get seDisableUdpAcceleration => _seDisableUdpAcceleration;
   int get seUdpPort => _seUdpPort;
   bool get seDisableQos => _seDisableQos;
+  String get seAuthMethod => _seAuthMethod;
   bool get connectionLogEnabled => _connectionLogEnabled;
   bool get perLinkStatsEnabled => _perLinkStatsEnabled;
   bool get updateCheckEnabled => _updateCheckEnabled;
@@ -583,6 +585,7 @@ class VpnProvider extends ChangeNotifier {
     seDisableUdpAcceleration: _seDisableUdpAcceleration,
     seUdpPort: _seUdpPort,
     seDisableQos: _seDisableQos,
+    seAuthMethod: _seAuthMethod,
   );
 
   /// Copies [profile] into the working settings.
@@ -630,6 +633,7 @@ class VpnProvider extends ChangeNotifier {
     _seDisableUdpAcceleration = profile.seDisableUdpAcceleration;
     _seUdpPort = profile.seUdpPort;
     _seDisableQos = profile.seDisableQos;
+    _seAuthMethod = profile.seAuthMethod;
   }
 
   /// Persists the whole profile list, refreshing the active entry from the
@@ -803,7 +807,8 @@ class VpnProvider extends ChangeNotifier {
         a.seEncrypt != b.seEncrypt ||
         a.seDisableUdpAcceleration != b.seDisableUdpAcceleration ||
         a.seUdpPort != b.seUdpPort ||
-        a.seDisableQos != b.seDisableQos;
+        a.seDisableQos != b.seDisableQos ||
+        a.seAuthMethod != b.seAuthMethod;
   }
 
   Future<void> updateProfileMeta(
@@ -943,6 +948,7 @@ class VpnProvider extends ChangeNotifier {
     _reconnectionEnabled = prefs.getBool('vpn_reconnection_enabled') ?? false;
     _reconnectionCount = prefs.getInt('vpn_reconnection_count') ?? 3;
     _reconnectionInterval = prefs.getInt('vpn_reconnection_interval') ?? 10;
+    _seAuthMethod = prefs.getString('vpn_se_auth_method') ?? 'AUTO';
     _appBasedEnabled = prefs.getBool('vpn_app_based_enabled') ?? false;
     _allowedApps = prefs.getStringList('vpn_allowed_apps') ?? [];
 
@@ -1455,6 +1461,32 @@ class VpnProvider extends ChangeNotifier {
     if (_failureHandled) return;
     _failureHandled = true;
 
+    // Certificate and hostname failures are deterministic: retrying another
+    // TLS version or PPP method cannot make the certificate trusted or match
+    // the hostname. Explain the actual problem instead of walking the Auto list.
+    if (code == 'SSL_CERTIFICATE_FAILED') {
+      _errorCode = code;
+      _errorMessage =
+          'The server certificate could not be verified. If this server uses a '
+          'self-signed certificate (common among public VPN Gate servers), turn '
+          'off Verify SSL Certificate, or import its CA under Add Certificate. '
+          'The connection log has the detailed reason.';
+      _negotiating = false;
+      notifyListeners();
+      return;
+    }
+    if (code == 'SSL_HOSTNAME_FAILED') {
+      _errorCode = code;
+      _errorMessage =
+          'The server certificate does not match the hostname you connected to. '
+          'Connect using a name listed on the certificate (for example '
+          'public-vpn-192.opengw.net instead of its IP address), or turn off '
+          'Verify Hostname in the profile.';
+      _negotiating = false;
+      notifyListeners();
+      return;
+    }
+
     // 1) Step down to the next Auto candidate when one is still available.
     if (code == 'SSL_HANDSHAKE_FAILED' &&
         tlsAuto &&
@@ -1674,8 +1706,11 @@ class VpnProvider extends ChangeNotifier {
       password: _password,
       hub: _hubName.trim().isEmpty ? 'DEFAULT' : _hubName.trim(),
       clientMac: _clientMac.trim(),
-      dns: (_dnsEnabled && _dns.isNotEmpty) ? _dns : '8.8.8.8',
+      dns: _dns,
+      useCustomDns: _dnsEnabled && _dns.isNotEmpty,
+      requestDns: _requestDns,
       mtu: _pppMtu,
+      ipv6Enabled: _ipv6Enabled,
       addDefaultRoute: _addDefaultRoute,
       allowedApps: allowedApps,
       maxConnections: _seTcpConnections,
@@ -1694,6 +1729,11 @@ class VpnProvider extends ChangeNotifier {
       reconnectionCount: _reconnectionCount,
       reconnectionInterval: _reconnectionInterval,
       verifyCert: _verifySSLCert,
+      verifyHost: _verifyHostName,
+      sslVersion: _sslVersion,
+      useCustomSni: _useCustomSni,
+      customSni: _customSni,
+      authMethod: _seAuthMethod,
     );
     // Make sure the native side knows whether to persist the log.
     await _softether.setConnectionLogging(enabled: _connectionLogEnabled);

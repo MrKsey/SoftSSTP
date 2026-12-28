@@ -102,14 +102,27 @@ internal class ControlClient(internal val bridge: ClientBridge) {
 
             // Surface an SSL handshake failure to the app so it can retry with a
             // different TLS version or explain that a pinned version was
-            // rejected.
+            // rejected. A certificate chain failure is deterministic and gets
+            // its own code so the app does not walk the Auto TLS list.
             if (throwable.isSslFailure()) {
-                ConnectionLog.append("SSL", "Reporting handshake failure to the app")
-                reportFailure(
-                    "SSL_HANDSHAKE_FAILED",
-                    "The secure handshake failed. The server may not support the " +
-                        "selected TLS version."
-                )
+                if (throwable.isCertificateFailure()) {
+                    ConnectionLog.append(
+                        "SSL",
+                        "Reporting certificate failure to the app: " + throwable.causeSummary()
+                    )
+                    reportFailure(
+                        "SSL_CERTIFICATE_FAILED",
+                        "The server certificate could not be verified. The " +
+                            "connection log has the detailed reason."
+                    )
+                } else {
+                    ConnectionLog.append("SSL", "Reporting handshake failure to the app")
+                    reportFailure(
+                        "SSL_HANDSHAKE_FAILED",
+                        "The secure handshake failed. The server may not support the " +
+                            "selected TLS version."
+                    )
+                }
             }
 
             kill(isReconnectionEnabled) {
@@ -136,6 +149,45 @@ internal class ControlClient(internal val bridge: ClientBridge) {
             depth++
         }
         return false
+    }
+
+    /**
+     * True when the failure chain points at certificate validation (unknown /
+     * self-signed CA, expired certificate), not at a TLS protocol mismatch.
+     */
+    private fun Throwable.isCertificateFailure(): Boolean {
+        var current: Throwable? = this
+        var depth = 0
+        while (current != null && depth < 6) {
+            if (current is java.security.cert.CertificateException) return true
+            val message = current.message?.lowercase().orEmpty()
+            if (message.contains("trust anchor") ||
+                message.contains("certification path") ||
+                message.contains("certpath") ||
+                (message.contains("certificate") &&
+                    (message.contains("expired") ||
+                        message.contains("not yet valid") ||
+                        message.contains("revoked")))
+            ) {
+                return true
+            }
+            current = current.cause
+            depth++
+        }
+        return false
+    }
+
+    /** Compact cause chain for the connection log. */
+    private fun Throwable.causeSummary(): String {
+        val parts = mutableListOf<String>()
+        var current: Throwable? = this
+        var depth = 0
+        while (current != null && depth < 6) {
+            parts += "${current.javaClass.simpleName}: ${current.message}"
+            current = current.cause
+            depth++
+        }
+        return parts.joinToString(" -> ")
     }
 
     /**
@@ -341,12 +393,26 @@ internal class ControlClient(internal val bridge: ClientBridge) {
             // protocol mismatch) so it can try another option or explain that a
             // pinned setting was rejected.
             when (received.from) {
-                Where.SSL -> if (received.result == Result.ERR_UNEXPECTED_MESSAGE) {
-                    reportFailure(
+                Where.SSL -> when (received.result) {
+                    Result.ERR_CERTIFICATE_FAILED -> reportFailure(
+                        "SSL_CERTIFICATE_FAILED",
+                        "The server certificate could not be verified. The " +
+                            "connection log has the detailed reason."
+                    )
+
+                    Result.ERR_HOSTNAME_FAILED, Result.ERR_VERIFICATION_FAILED -> reportFailure(
+                        "SSL_HOSTNAME_FAILED",
+                        "The server certificate does not match the hostname you " +
+                            "connected to."
+                    )
+
+                    Result.ERR_UNEXPECTED_MESSAGE -> reportFailure(
                         "SSL_HANDSHAKE_FAILED",
                         "The secure handshake failed. The server may not support " +
                             "the selected TLS version."
                     )
+
+                    else -> Unit
                 }
 
                 Where.LCP, Where.LCP_AUTH, Where.CHAP, Where.PAP ->

@@ -8,6 +8,7 @@
 #include <openssl/provider.h>
 #include <openssl/pem.h>
 #include <openssl/x509.h>
+#include <openssl/x509v3.h>
 #include <string.h>
 #include <errno.h>
 #include <stdlib.h>
@@ -64,6 +65,8 @@ struct ssl_context {
     BIO* bio;
     int connected;
     int verify_peer;
+    int verify_host;
+    char sni[256];
 };
 
 // TLS object lifetime guard. Taken SHARED by ssl_read/ssl_write/ssl_shutdown
@@ -229,17 +232,50 @@ static void ssl_load_android_ca_certs(SSL_CTX* c) {
 }
 
 // Apply the connection options every client CTX needs.
-static void ssl_configure_client_ctx(SSL_CTX* c, int verify_peer) {
-    // Restrict to TLS 1.2 max — VPNGate servers reject TLS 1.3 ClientHellos with RST
-    SSL_CTX_set_min_proto_version(c, TLS1_VERSION);
-    SSL_CTX_set_max_proto_version(c, TLS1_2_VERSION);
+static void ssl_configure_client_ctx(SSL_CTX* c, const ssl_client_options_t* options) {
+    // TLS version selection. AUTO offers the full TLS 1.0-1.3 range so OpenSSL
+    // can negotiate the highest version the server accepts (VPN Gate selects
+    // TLS 1.2 from that list). Explicit selections pin a single version.
+    int min_version = TLS1_VERSION;
+    int max_version = TLS1_3_VERSION;
+    switch (options->tls_version) {
+        case SSL_TLS_VERSION_1_0:
+            min_version = TLS1_VERSION;
+            max_version = TLS1_VERSION;
+            break;
+        case SSL_TLS_VERSION_1_1:
+            min_version = TLS1_1_VERSION;
+            max_version = TLS1_1_VERSION;
+            break;
+        case SSL_TLS_VERSION_1_2:
+            min_version = TLS1_2_VERSION;
+            max_version = TLS1_2_VERSION;
+            break;
+        case SSL_TLS_VERSION_1_3:
+            min_version = TLS1_3_VERSION;
+            max_version = TLS1_3_VERSION;
+            break;
+        case SSL_TLS_VERSION_AUTO:
+        default:
+            min_version = TLS1_VERSION;
+            max_version = TLS1_3_VERSION;
+            break;
+    }
+    SSL_CTX_set_min_proto_version(c, min_version);
+    SSL_CTX_set_max_proto_version(c, max_version);
+    // Old SoftEther servers and VPN Gate still use TLS 1.0-1.2 cipher suites;
+    // allow them when a legacy range/version is selected.
+    if (min_version < TLS1_2_VERSION || max_version < TLS1_2_VERSION) {
+        SSL_CTX_set_security_level(c, 0);
+    }
 
     // Auto-retry for renegotiation transparency
     SSL_CTX_set_mode(c, SSL_MODE_AUTO_RETRY);
 
     // Verification is opt-in: public VPN Gate servers commonly use
-    // self-signed certificates, so the default stays trust-all.
-    SSL_CTX_set_verify(c, verify_peer ? SSL_VERIFY_PEER : SSL_VERIFY_NONE, NULL);
+    // self-signed certificates, so the default stays trust-all. verify_host is
+    // applied per SSL object in ssl_connect().
+    SSL_CTX_set_verify(c, options->verify_peer ? SSL_VERIFY_PEER : SSL_VERIFY_NONE, NULL);
 }
 
 aes_context_t* aes_create(int mode, const uint8_t* key, size_t key_len, 
@@ -484,12 +520,16 @@ int generate_random_bytes(uint8_t* buffer, size_t len) {
     return 0;
 }
 
-ssl_context_t* ssl_create_client(int verify_peer) {
+ssl_context_t* ssl_create_client_ex(const ssl_client_options_t* options) {
     ssl_context_t* ctx = (ssl_context_t*)calloc(1, sizeof(ssl_context_t));
     if (ctx == NULL) {
         LOGE("Failed to allocate SSL context");
         return NULL;
     }
+
+    ssl_client_options_t defaults;
+    memset(&defaults, 0, sizeof(defaults));
+    if (options == NULL) options = &defaults;
 
     // Library init once (thread-safe)
     pthread_mutex_lock(&g_ssl_ctx_create_lock);
@@ -505,21 +545,44 @@ ssl_context_t* ssl_create_client(int verify_peer) {
         free(ctx);
         return NULL;
     }
-    ctx->verify_peer = verify_peer ? 1 : 0;
+    ctx->verify_peer = options->verify_peer ? 1 : 0;
+    ctx->verify_host = options->verify_host ? 1 : 0;
+    if (options->sni != NULL && options->sni[0] != '\0') {
+        snprintf(ctx->sni, sizeof(ctx->sni), "%s", options->sni);
+    }
     if (ctx->verify_peer) {
         // Parsing the PEM roots touches OpenSSL's global decoder/provider
         // registries, so serialize it with the other global OpenSSL users.
         pthread_mutex_lock(&g_openssl_lock);
         ssl_load_android_ca_certs(c);
+        if (options->ca_dir != NULL && options->ca_dir[0] != '\0') {
+            X509_STORE* store = SSL_CTX_get_cert_store(c);
+            if (store != NULL) {
+                int imported = ssl_load_ca_dir(store, options->ca_dir);
+                LOGD("Loaded %d imported CA certificate(s) from %s", imported, options->ca_dir);
+            }
+        }
         pthread_mutex_unlock(&g_openssl_lock);
     }
-    ssl_configure_client_ctx(c, ctx->verify_peer);
+    ssl_configure_client_ctx(c, options);
     pthread_mutex_unlock(&g_ssl_ctx_create_lock);
 
     ctx->ctx = c;
 
-    LOGD("SSL client context created (per-connection, verify=%d)", ctx->verify_peer);
+    LOGD("SSL client context created (per-connection, verify=%d, verifyHost=%d, tlsVersion=%d, sni=%s)",
+         ctx->verify_peer, ctx->verify_host, options->tls_version,
+         ctx->sni[0] ? ctx->sni : "<host>");
     return ctx;
+}
+
+ssl_context_t* ssl_create_client(int verify_peer) {
+    ssl_client_options_t options;
+    memset(&options, 0, sizeof(options));
+    options.verify_peer = verify_peer ? 1 : 0;
+    // Legacy callers asked for chain + hostname when verify_peer was set.
+    options.verify_host = verify_peer ? 1 : 0;
+    options.tls_version = SSL_TLS_VERSION_AUTO;
+    return ssl_create_client_ex(&options);
 }
 
 void ssl_destroy(ssl_context_t* ctx) {
@@ -564,6 +627,11 @@ int ssl_last_verify_error(void) {
     return g_tls_last_verify_code;
 }
 
+int ssl_last_verify_is_hostname(void) {
+    return (g_tls_last_verify_code == X509_V_ERR_HOSTNAME_MISMATCH ||
+            g_tls_last_verify_code == X509_V_ERR_IP_ADDRESS_MISMATCH) ? 1 : 0;
+}
+
 static void ssl_set_last_error(const char* fmt, ...) {
     va_list ap;
     va_start(ap, fmt);
@@ -590,16 +658,21 @@ int ssl_connect(ssl_context_t* ctx, int socket_fd, const char* hostname) {
         return -1;
     }
 
-    // Set SNI hostname — hostname is always a resolved IP address at this point
-    // (domain names are resolved before TLS in softether_protocol.c).
-    // OpenSSL sends SNI with the IP string; VPNGate servers accept this.
-    if (hostname != NULL) {
-        SSL_set_tlsext_host_name(ctx->ssl, hostname);
+    // Set SNI hostname. A profile's Custom SNI overrides the connect host;
+    // otherwise use the hostname passed to ssl_connect(). Domain names are
+    // resolved before TLS in softether_protocol.c, so this may be an IP string;
+    // VPNGate servers accept that.
+    const char* sni_name = ctx->sni[0] ? ctx->sni : hostname;
+    if (sni_name != NULL && sni_name[0] != '\0') {
+        SSL_set_tlsext_host_name(ctx->ssl, sni_name);
     }
 
-    // When verification is enabled, also check that the certificate matches
-    // the host the user connected to (DNS name or IP literal).
-    if (ctx->verify_peer && hostname != NULL && hostname[0] != '\0') {
+    // Hostname/IP verification is independent of chain verification. When the
+    // chain is verified too, OpenSSL can perform the match as part of the
+    // verify callback. With verify_peer off it is checked manually after the
+    // handshake (see below), because SSL_VERIFY_NONE skips the callback.
+    int verify_hostname = ctx->verify_host && hostname != NULL && hostname[0] != '\0';
+    if (verify_hostname && ctx->verify_peer) {
         X509_VERIFY_PARAM* param = SSL_get0_param(ctx->ssl);
         struct in_addr ipv4;
         struct in6_addr ipv6;
@@ -767,6 +840,41 @@ int ssl_connect(ssl_context_t* ctx, int socket_fd, const char* hostname) {
         return -1;
     }
     
+    // Hostname/IP verification without chain verification: SSL_VERIFY_NONE
+    // skips the verify callback, so check the peer certificate explicitly.
+    if (verify_hostname && !ctx->verify_peer) {
+        X509* peer = SSL_get1_peer_certificate(ctx->ssl);
+        int has_peer = (peer != NULL);
+        int match = 0;
+        int is_ip = 0;
+        struct in_addr ipv4;
+        struct in6_addr ipv6;
+        if (peer != NULL) {
+            is_ip = (inet_pton(AF_INET, hostname, &ipv4) == 1 ||
+                     inet_pton(AF_INET6, hostname, &ipv6) == 1);
+            if (is_ip) {
+                match = X509_check_ip_asc(peer, hostname, 0) == 1;
+            } else {
+                match = X509_check_host(peer, hostname, 0, 0, NULL) == 1;
+            }
+            X509_free(peer);
+        }
+        if (!match) {
+            g_tls_last_verify_code = has_peer
+                ? (is_ip ? X509_V_ERR_IP_ADDRESS_MISMATCH : X509_V_ERR_HOSTNAME_MISMATCH)
+                : X509_V_ERR_APPLICATION_VERIFICATION;
+            const char* reason = X509_verify_cert_error_string(g_tls_last_verify_code);
+            LOGE("SSL hostname verification failed for %s: %s", hostname, reason);
+            ssl_set_last_error("verify=%s (%s)", reason ? reason : "hostname mismatch", hostname);
+            if (orig_flags >= 0) fcntl(socket_fd, F_SETFL, orig_flags);
+            pthread_mutex_lock(&g_openssl_lock);
+            SSL_free(ctx->ssl);
+            pthread_mutex_unlock(&g_openssl_lock);
+            ctx->ssl = NULL;
+            return -2;
+        }
+    }
+
     ctx->connected = 1;
     // Log negotiated TLS version and cipher
     int tls_ver = SSL_version(ctx->ssl);

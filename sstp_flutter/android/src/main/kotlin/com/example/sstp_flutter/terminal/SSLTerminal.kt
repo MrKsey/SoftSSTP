@@ -23,6 +23,8 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.yield
 import java.io.BufferedInputStream
+import java.io.File
+import java.io.FileInputStream
 import java.io.InputStream
 import java.io.OutputStream
 import java.net.Socket
@@ -104,9 +106,6 @@ internal class SSLTerminal(private val bridge: ClientBridge) {
      * imported, so the caller falls back to the system default context.
      */
     private fun createTrustManagers(): Array<TrustManager>? {
-        val dirUri = getURIPrefValue(OscPrefKey.SSL_CERT_DIR, bridge.prefs) ?: return null
-        val document = DocumentFile.fromTreeUri(bridge.service, dirUri) ?: return null
-
         val certFactory = CertificateFactory.getInstance("X.509")
         val keyStore = KeyStore.getDefaultType().let {
             KeyStore.getInstance(it)
@@ -114,19 +113,47 @@ internal class SSLTerminal(private val bridge: ClientBridge) {
         keyStore.load(null, null)
 
         var imported = 0
-        for (file in document.listFiles()) {
-            if (!file.isFile) continue
-            try {
-                bridge.service.contentResolver.openInputStream(file.uri)?.use { stream ->
-                    val ca = certFactory.generateCertificate(stream) as X509Certificate
-                    keyStore.setCertificateEntry(file.name, ca)
-                    imported++
+
+        // Preferred source: the shared private copy populated by "Add
+        // Certificate". Both SSTP and SoftEther read the same directory.
+        val customCaDir = File(bridge.service.filesDir, "custom_ca")
+        if (customCaDir.isDirectory) {
+            for (file in customCaDir.listFiles().orEmpty()) {
+                if (!file.isFile) continue
+                try {
+                    FileInputStream(file).use { stream ->
+                        val ca = certFactory.generateCertificate(stream) as X509Certificate
+                        keyStore.setCertificateEntry(file.name, ca)
+                        imported++
+                    }
+                } catch (e: Exception) {
+                    ConnectionLog.append("SSL", "Skipping certificate ${file.name}: ${e.message}")
                 }
-            } catch (e: Exception) {
-                ConnectionLog.append("SSL", "Skipping certificate ${file.name}: ${e.message}")
+            }
+        }
+
+        // Backward compatibility: an older build only stored the SAF directory
+        // URI. Read it when the shared copy has no usable certificates yet.
+        if (imported == 0) {
+            val dirUri = getURIPrefValue(OscPrefKey.SSL_CERT_DIR, bridge.prefs)
+            val document = dirUri?.let { DocumentFile.fromTreeUri(bridge.service, it) }
+            if (document != null) {
+                for (file in document.listFiles()) {
+                    if (!file.isFile) continue
+                    try {
+                        bridge.service.contentResolver.openInputStream(file.uri)?.use { stream ->
+                            val ca = certFactory.generateCertificate(stream) as X509Certificate
+                            keyStore.setCertificateEntry(file.name, ca)
+                            imported++
+                        }
+                    } catch (e: Exception) {
+                        ConnectionLog.append("SSL", "Skipping certificate ${file.name}: ${e.message}")
+                    }
+                }
             }
         }
         if (imported == 0) return null
+        ConnectionLog.append("SSL", "Loaded $imported imported CA certificate(s)")
 
         val customFactory = TrustManagerFactory.getDefaultAlgorithm().let {
             TrustManagerFactory.getInstance(it)
@@ -342,6 +369,21 @@ internal class SSLTerminal(private val bridge: ClientBridge) {
                 }
             }
         } catch (e: Exception) {
+            // A certificate chain failure (self-signed / unknown CA / expired)
+            // is deterministic: retrying another TLS version cannot succeed and
+            // would only hide the real reason behind "TLS version rejected".
+            // Report it as its own failure instead of throwing it into the
+            // generic handshake error handler.
+            if (isCertificateFailure(e)) {
+                ConnectionLog.append(
+                    "SSL",
+                    "Certificate verification failed: ${describeCauseChain(e)}"
+                )
+                bridge.controlMailbox.send(
+                    ControlMessage(Where.SSL, Result.ERR_CERTIFICATE_FAILED)
+                )
+                return false
+            }
             ConnectionLog.append(
                 "SSL",
                 "Handshake failed: ${e.javaClass.simpleName}: ${e.message}"
@@ -358,13 +400,55 @@ internal class SSLTerminal(private val bridge: ClientBridge) {
             HttpsURLConnection.getDefaultHostnameVerifier().also {
                 if (!it.verify(sslHostname, engine.session)) {
                     ConnectionLog.append("SSL", "Hostname verification failed for $sslHostname")
-                    bridge.controlMailbox.send(ControlMessage(Where.SSL, Result.ERR_VERIFICATION_FAILED))
+                    bridge.controlMailbox.send(
+                        ControlMessage(Where.SSL, Result.ERR_HOSTNAME_FAILED)
+                    )
                     return false
                 }
             }
         }
 
         return true
+    }
+
+    /**
+     * True when [e] (or one of its causes) is a certificate chain failure:
+     * an untrusted/self-signed CA, an expired certificate, or a malformed
+     * chain. Hostname mismatches are handled separately after the handshake.
+     */
+    private fun isCertificateFailure(e: Throwable): Boolean {
+        var current: Throwable? = e
+        var depth = 0
+        while (current != null && depth < 6) {
+            if (current is CertificateException) return true
+            val message = current.message?.lowercase().orEmpty()
+            if (message.contains("trust anchor") ||
+                message.contains("certification path") ||
+                message.contains("certpath") ||
+                (message.contains("certificate") &&
+                    (message.contains("expired") ||
+                        message.contains("not yet valid") ||
+                        message.contains("revoked")))
+            ) {
+                return true
+            }
+            current = current.cause
+            depth++
+        }
+        return false
+    }
+
+    /** Compact "Type: message -> Type: message" chain for the connection log. */
+    private fun describeCauseChain(e: Throwable): String {
+        val parts = mutableListOf<String>()
+        var current: Throwable? = e
+        var depth = 0
+        while (current != null && depth < 6) {
+            parts += "${current.javaClass.simpleName}: ${current.message}"
+            current = current.cause
+            depth++
+        }
+        return parts.joinToString(" -> ")
     }
 
     private suspend fun establishProxy(): Boolean {
