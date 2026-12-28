@@ -1,0 +1,1 @@
+Both protocols now share one settings layout; SoftEther gains Verify Hostname, TLS version selection, Custom SNI, Request DNS from server and IPv6. Add Certificate now works for SSTP and SoftEther. SSTP certificate and hostname errors are reported clearly instead of retrying other TLS versions.
