@@ -717,6 +717,9 @@ JNIEXPORT void JNICALL Java_vn_unlimit_softether_client_SoftEtherClient_nativeSe
             conn->idle_poll_ms = (int)value;
             LOGD("Set idle poll to %d ms", conn->idle_poll_ms);
             break;
+        case 7: // OPTION_VERIFY_CERT — verify the server TLS certificate
+            softether_set_verify_cert(conn, value != 0 ? 1 : 0);
+            break;
         default:
             LOGE("Unknown option: %d", option);
             break;

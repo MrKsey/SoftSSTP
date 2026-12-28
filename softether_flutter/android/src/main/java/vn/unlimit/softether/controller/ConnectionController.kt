@@ -497,6 +497,7 @@ class ConnectionController(
             "Requested: tcpConnections=${config.maxConnections} " +
                 "establishInterval=${config.establishIntervalMs}ms " +
                 "sslEncrypt=${config.useEncrypt} " +
+                "tlsVerify=${config.verifyCert} " +
                 "udpAcceleration=${if (config.useUdp) "on" else "off"} " +
                 "qos=${if (config.qos) "on" else "off"} udpPort=${config.udpPort}"
         )
@@ -578,6 +579,11 @@ class ConnectionController(
 
         // Set timeout
         client.setTimeout(config.connectTimeoutMs)
+        client.nativeSetOption(
+            nativeHandle,
+            SoftEtherClient.OPTION_VERIFY_CERT,
+            if (config.verifyCert) 1L else 0L
+        )
         applyPowerSaving()
 
 
@@ -1418,6 +1424,11 @@ class ConnectionController(
         )
 
         client.setTimeout(config.connectTimeoutMs)
+        client.nativeSetOption(
+            nativeHandle,
+            SoftEtherClient.OPTION_VERIFY_CERT,
+            if (config.verifyCert) 1L else 0L
+        )
 
         // Re-apply the client MAC to the fresh reconnect handle.
         applyClientMac()

@@ -235,6 +235,7 @@ class SoftetherFlutterPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, A
             reconnectionEnabled = call.argument<Boolean>("reconnectionEnabled") ?: false,
             reconnectionCount = call.argument<Int>("reconnectionCount") ?: 3,
             reconnectionInterval = call.argument<Int>("reconnectionInterval") ?: 10,
+            verifyCert = call.argument<Boolean>("verifyCert") ?: false,
         )
     }
 

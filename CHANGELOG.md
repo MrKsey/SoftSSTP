@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.8.1] - 2026-12-28
+
+**What's new**
+
+- SSTP: on Android 15+ the VPN service now uses the `specialUse` foreground service type instead of `dataSync`, so a tunnel is no longer limited to six hours per day. Older Android releases keep `dataSync`.
+- SoftEther: added an optional "Verify SSL Certificate" setting (off by default). It validates the server certificate chain and hostname against Android's trusted CAs. Public VPN Gate servers usually use self-signed certificates, so enabling it will break connections to them.
+- VPN passwords are now encrypted with an Android Keystore-backed AES-GCM key before being saved to SharedPreferences; existing plaintext passwords are migrated automatically.
+- App data backup and device-to-device transfer are disabled, so VPN profiles and credentials do not leave the device.
+- IP and geolocation lookups now use HTTPS only: `http://ip-api.com/json/` was replaced with `https://get.geojs.io/v1/ip/geo.json`, and cleartext HTTP traffic is disabled. Store descriptions now list the services used (`ipwho.is`, `ipapi.co`, `get.geojs.io`, `api.ipify.org`, `icanhazip.com`).
+
 ## [1.8.0] - 2026-12-21
 
 **What's new**

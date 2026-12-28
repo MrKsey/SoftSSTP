@@ -262,6 +262,21 @@ class MethodChannelSstpFlutter {
     return result == true;
   }
 
+  /// Encrypts [value] with the Android Keystore-backed key.
+  Future<String> encryptSecret(String value) async {
+    final result = await methodChannelCaller
+        .invokeMethod<String>("encryptSecret", {"value": value});
+    return result ?? value;
+  }
+
+  /// Decrypts a value produced by [encryptSecret]. Legacy plaintext values are
+  /// returned unchanged by the native side.
+  Future<String> decryptSecret(String value) async {
+    final result = await methodChannelCaller
+        .invokeMethod<String>("decryptSecret", {"value": value});
+    return result ?? "";
+  }
+
   static final MethodChannelSstpFlutter _instance =
       MethodChannelSstpFlutter.internal();
   factory MethodChannelSstpFlutter() => _instance;

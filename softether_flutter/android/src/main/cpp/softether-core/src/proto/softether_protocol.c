@@ -1216,7 +1216,7 @@ static int perform_tls_handshake(softether_connection_t* conn, const char* hostn
     conn->state = STATE_TLS_HANDSHAKE;
 
     // Create SSL context
-    ssl_context_t* ssl_ctx = ssl_create_client();
+    ssl_context_t* ssl_ctx = ssl_create_client(conn->verify_cert);
     if (ssl_ctx == NULL) {
         LOGE("Failed to create SSL context");
         return ERR_TLS_HANDSHAKE;
@@ -1809,7 +1809,7 @@ static void* transport_thread_tcp(void* arg) {
     }
 
     // TLS handshake
-    ssl_context_t* ssl_ctx = ssl_create_client();
+    ssl_context_t* ssl_ctx = ssl_create_client(ctx->conn ? ctx->conn->verify_cert : 0);
     if (ssl_ctx == NULL) {
         LOGE("[%s] failed to create SSL context", transport_name(TRANSPORT_TCP));
         close(fd);
@@ -1903,7 +1903,7 @@ static void* transport_thread_rudp_direct(void* arg) {
 
     // TLS handshake over the R-UDP transport
     int fd = rudp_transport_get_fd(tr);
-    ssl_context_t* ssl_ctx = ssl_create_client();
+    ssl_context_t* ssl_ctx = ssl_create_client(ctx->conn ? ctx->conn->verify_cert : 0);
     if (ssl_ctx == NULL || ssl_connect(ssl_ctx, fd, ctx->connect_host) != 0) {
         LOGD("[%s] TLS handshake failed", transport_name(TRANSPORT_RUDP_DIRECT));
         if (ssl_ctx) ssl_destroy(ssl_ctx);
@@ -2006,7 +2006,7 @@ static void* transport_thread_natt(void* arg) {
 
     // TLS handshake over the R-UDP transport
     int fd = rudp_transport_get_fd(tr);
-    ssl_context_t* ssl_ctx = ssl_create_client();
+    ssl_context_t* ssl_ctx = ssl_create_client(ctx->conn ? ctx->conn->verify_cert : 0);
     if (ssl_ctx == NULL || ssl_connect(ssl_ctx, fd, ctx->connect_host) != 0) {
         LOGD("[%s] TLS handshake failed", transport_name(TRANSPORT_NATT));
         if (ssl_ctx) ssl_destroy(ssl_ctx);
@@ -2089,7 +2089,7 @@ static void* transport_thread_dns(void* arg) {
 
     // TLS handshake over the DNS transport
     int fd = rudp_transport_get_fd(tr);
-    ssl_context_t* ssl_ctx = ssl_create_client();
+    ssl_context_t* ssl_ctx = ssl_create_client(ctx->conn ? ctx->conn->verify_cert : 0);
     if (ssl_ctx == NULL || ssl_connect(ssl_ctx, fd, ctx->connect_host) != 0) {
         LOGD("[%s] TLS handshake failed", transport_name(TRANSPORT_DNS));
         if (ssl_ctx) ssl_destroy(ssl_ctx);
@@ -2172,7 +2172,7 @@ static void* transport_thread_icmp(void* arg) {
 
     // TLS handshake over the ICMP transport
     int fd = rudp_transport_get_fd(tr);
-    ssl_context_t* ssl_ctx = ssl_create_client();
+    ssl_context_t* ssl_ctx = ssl_create_client(ctx->conn ? ctx->conn->verify_cert : 0);
     if (ssl_ctx == NULL || ssl_connect(ssl_ctx, fd, ctx->connect_host) != 0) {
         LOGD("[%s] TLS handshake failed", transport_name(TRANSPORT_ICMP));
         if (ssl_ctx) ssl_destroy(ssl_ctx);
@@ -3784,7 +3784,7 @@ int softether_additional_connect(softether_connection_t* conn) {
 
     // Step 2: TLS handshake
     conn->additional_last_stage = SE_ADDL_STAGE_TLS;
-    ssl_context_t* ssl_ctx = ssl_create_client();
+    ssl_context_t* ssl_ctx = ssl_create_client(conn->verify_cert);
     if (ssl_ctx == NULL) {
         LOGE("additional_connect: failed to create SSL context");
         addl_set_detail(conn, "tls ssl_create_client failed local=%s protect=%s",
@@ -4299,6 +4299,13 @@ void softether_set_auth_type(softether_connection_t* conn, int auth_type) {
     if (conn) {
         conn->forced_auth_type = auth_type;
         LOGD("Auth type set to %d", auth_type);
+    }
+}
+
+void softether_set_verify_cert(softether_connection_t* conn, int verify) {
+    if (conn) {
+        conn->verify_cert = verify ? 1 : 0;
+        LOGD("TLS certificate verification %s", conn->verify_cert ? "enabled" : "disabled");
     }
 }
 

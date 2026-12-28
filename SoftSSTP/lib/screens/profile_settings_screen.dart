@@ -986,6 +986,51 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
               });
             },
           ),
+          Divider(color: AppTheme.dividerColor, height: 24),
+          _buildSwitchTile(
+            icon: Icons.verified_user_outlined,
+            title: 'Verify SSL Certificate',
+            subtitle: 'Validate the server certificate',
+            value: _verifySSLCert,
+            help:
+                'Validate the server certificate chain and hostname against '
+                "Android's trusted CAs. Off by default because public VPN "
+                'Gate servers usually use self-signed certificates; turning '
+                'it on will make connections to them fail.',
+            onChanged: (value) {
+              setState(() {
+                _verifySSLCert = value;
+              });
+            },
+          ),
+          if (_verifySSLCert)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Icon(
+                    Icons.warning_amber_rounded,
+                    size: 16,
+                    color: Colors.orange,
+                  ),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      'Strict verification is on. Public VPN Gate servers '
+                      'usually use self-signed certificates, so connections '
+                      'to them will fail unless their certificate is trusted '
+                      'by Android.',
+                      style: TextStyle(
+                        fontSize: 11,
+                        color: Colors.orange,
+                        height: 1.3,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
         ],
       ),
     );
@@ -1668,6 +1713,13 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
       (
         'Disable VoIP / QoS Functions',
         'Turn off SoftEther VoIP/QoS handling. Off by default (QoS enabled).',
+      ),
+      (
+        'Verify SSL Certificate',
+        "Validate the server certificate chain and hostname against Android's "
+            'trusted CAs. Off by default because public VPN Gate servers '
+            'usually use self-signed certificates; turning it on will make '
+            'connections to them fail.',
       ),
     ];
 

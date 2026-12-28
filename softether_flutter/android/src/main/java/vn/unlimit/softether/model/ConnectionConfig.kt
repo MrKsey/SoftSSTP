@@ -73,7 +73,11 @@ data class ConnectionConfig(
     // an error instead of being rebuilt.
     val reconnectionEnabled: Boolean = false,
     val reconnectionCount: Int = 3,
-    val reconnectionInterval: Int = 10
+    val reconnectionInterval: Int = 10,
+    // Verify the server TLS certificate (chain + hostname) against the system
+    // CA store. Off by default: public VPN Gate servers usually use self-signed
+    // certificates, so enabling it breaks connections to them.
+    val verifyCert: Boolean = false
 ) : Parcelable {
 
     constructor(parcel: Parcel) : this(
@@ -118,7 +122,8 @@ data class ConnectionConfig(
         powerSaving = parcel.readByte() != 0.toByte(),
         reconnectionEnabled = parcel.readByte() != 0.toByte(),
         reconnectionCount = parcel.readInt(),
-        reconnectionInterval = parcel.readInt()
+        reconnectionInterval = parcel.readInt(),
+        verifyCert = parcel.readByte() != 0.toByte()
     )
 
     override fun writeToParcel(parcel: Parcel, flags: Int) {
@@ -164,6 +169,7 @@ data class ConnectionConfig(
         parcel.writeByte(if (reconnectionEnabled) 1 else 0)
         parcel.writeInt(reconnectionCount)
         parcel.writeInt(reconnectionInterval)
+        parcel.writeByte(if (verifyCert) 1 else 0)
     }
 
     override fun describeContents(): Int = 0

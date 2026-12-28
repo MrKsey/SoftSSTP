@@ -69,7 +69,10 @@ typedef struct ssl_context ssl_context_t;
 // polls again. Anything else non-positive is a real error.
 #define SE_SSL_READ_TIMEOUT (-2)
 
-ssl_context_t* ssl_create_client(void);
+// verify_peer: 0 = trust any certificate (SoftEther/VPN Gate default),
+// 1 = verify the certificate chain against the system CA store and match the
+// hostname passed to ssl_connect().
+ssl_context_t* ssl_create_client(int verify_peer);
 void ssl_destroy(ssl_context_t* ctx);
 int ssl_connect(ssl_context_t* ctx, int socket_fd, const char* hostname);
 // Human-readable reason of the most recent ssl_connect() failure on THIS thread

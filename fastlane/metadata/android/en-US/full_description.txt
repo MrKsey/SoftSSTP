@@ -6,7 +6,7 @@ Features
 - Public profiles from VPN Gate: browse MS-SSTP servers with country, line quality and ping, then add one with a tap (login "vpn", password "vpn").
 - Connect and disconnect with live status on the home screen and in a notification.
 - Live speed (bit rates) and total traffic (byte units).
-- Public IP and geolocation before and after connecting, plus the internal IP assigned by the server.
+- Public IP and geolocation before and after connecting: the app shows your public IP and approximate location (requests go to ipwho.is, ipapi.co, get.geojs.io, api.ipify.org and icanhazip.com, all over HTTPS), plus the internal IP assigned by the server.
 - Split tunneling: route only the apps you pick, with a searchable list.
 - Auto-reconnect with configurable retry count and interval.
 - VPN-slot recovery: if another VPN takes the slot, SoftSSTP reclaims it and reconnects.

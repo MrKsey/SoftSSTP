@@ -201,6 +201,9 @@ typedef struct softether_connection {
     int use_ssl_data;  // 1 = SSL for data, 0 = raw TCP
     int session_established;    // 1 if Welcome PACK was parsed successfully
     int forced_auth_type;  // 0=auto-detect, 1=hashed password, 2=plain password (RADIUS)
+    // 1 = verify the server TLS certificate (chain + hostname) against the
+    // system CA store; 0 = trust any certificate (default, self-signed VPN Gate).
+    int verify_cert;
     // Client MAC address (for Ethernet L2 encapsulation)
     uint8_t client_mac[6];     // Locally-administered random MAC
     // Gateway MAC address (resolved via ARP after DHCP)
@@ -468,6 +471,9 @@ int softether_reconnect(softether_connection_t* conn);
 
 // Set authentication type explicitly (use CLIENT_AUTHTYPE_* constants; 0=auto)
 void softether_set_auth_type(softether_connection_t* conn, int auth_type);
+
+// Enable/disable TLS certificate verification for this connection.
+void softether_set_verify_cert(softether_connection_t* conn, int verify);
 
 // Install a platform hook that is invoked on every newly created additional
 // socket before connect(), so the platform can protect it from the VPN tunnel.

@@ -428,6 +428,32 @@ class SstpFlutter {
     }
   }
 
+  /// Encrypts a short secret (VPN password) with the platform keystore.
+  /// Falls back to the original value when the platform has no implementation.
+  ///
+  /// WARNING : it's available only on Android
+  Future<String> encryptSecret(String value) async {
+    if (value.isEmpty) return value;
+    try {
+      return await channelHandler.encryptSecret(value);
+    } catch (_) {
+      return value;
+    }
+  }
+
+  /// Decrypts a value produced by [encryptSecret]. Legacy plaintext values are
+  /// returned unchanged.
+  ///
+  /// WARNING : it's available only on Android
+  Future<String> decryptSecret(String value) async {
+    if (value.isEmpty) return value;
+    try {
+      return await channelHandler.decryptSecret(value);
+    } catch (_) {
+      return value;
+    }
+  }
+
   static final SstpFlutter _instance = SstpFlutter.internal();
   factory SstpFlutter() => _instance;
   SstpFlutter.internal();

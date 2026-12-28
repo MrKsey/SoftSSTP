@@ -9,6 +9,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
+import android.content.pm.ServiceInfo
 import android.graphics.BitmapFactory
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
@@ -1233,8 +1234,22 @@ internal class SstpVpnService : VpnService() {
     }
 
     private fun startForegroundNotification(notification: Notification) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            startForeground(NOTIFICATION_DISCONNECT_ID, notification, 1)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
+            // Android 15+ caps dataSync foreground services at six hours per
+            // day. A VPN tunnel is expected to stay up longer, so use the
+            // specialUse type (same as the SoftEther service) on those
+            // releases. Older versions keep dataSync, which has no such limit.
+            startForeground(
+                NOTIFICATION_DISCONNECT_ID,
+                notification,
+                ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE
+            )
+        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            startForeground(
+                NOTIFICATION_DISCONNECT_ID,
+                notification,
+                ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC
+            )
         } else {
             startForeground(NOTIFICATION_DISCONNECT_ID, notification)
         }

@@ -639,6 +639,18 @@ class VpnProvider extends ChangeNotifier {
     await _persistProfilesWith(prefs);
   }
 
+  static const String _secretPrefix = 'enc:v1:';
+
+  Future<String> _encryptSecret(String value) async {
+    if (value.isEmpty || value.startsWith(_secretPrefix)) return value;
+    return _sstpFlutter.encryptSecret(value);
+  }
+
+  Future<String> _decryptSecret(String value) async {
+    if (value.isEmpty || !value.startsWith(_secretPrefix)) return value;
+    return _sstpFlutter.decryptSecret(value);
+  }
+
   Future<void> _persistProfilesWith(SharedPreferences prefs) async {
     final updated = _captureActiveProfile();
     final idx = _profiles.indexWhere((p) => p.id == _activeProfileId);
@@ -647,11 +659,19 @@ class VpnProvider extends ChangeNotifier {
     } else {
       _profiles.add(updated);
     }
-    await prefs.setString(
-      'vpn_profiles',
-      jsonEncode(_profiles.map((p) => p.toJson()).toList()),
-    );
+    // Passwords never leave the process in clear text: every profile password
+    // is encrypted with the Android Keystore before it is written to prefs.
+    final encoded = <Map<String, dynamic>>[];
+    for (final profile in _profiles) {
+      final map = profile.toJson();
+      map['password'] = await _encryptSecret(profile.password);
+      encoded.add(map);
+    }
+    await prefs.setString('vpn_profiles', jsonEncode(encoded));
     await prefs.setString('vpn_active_profile_id', _activeProfileId);
+    // The old single-configuration password key is no longer used; drop any
+    // plaintext value left behind by an older version.
+    await prefs.remove('vpn_password');
   }
 
   /// Pushes the active profile's app-routing state to the native plugin, which
@@ -893,7 +913,7 @@ class VpnProvider extends ChangeNotifier {
     _host = prefs.getString('vpn_host') ?? '';
     _port = prefs.getInt('vpn_port') ?? 443;
     _username = prefs.getString('vpn_username') ?? '';
-    _password = prefs.getString('vpn_password') ?? '';
+    _password = await _decryptSecret(prefs.getString('vpn_password') ?? '');
     _dns = prefs.getString('vpn_dns') ?? '8.8.8.8';
     _dnsEnabled = prefs.getBool('vpn_dns_enabled') ?? false;
     _proxyHost = prefs.getString('vpn_proxy_host') ?? '';
@@ -951,13 +971,22 @@ class VpnProvider extends ChangeNotifier {
     // upgrade from the single-configuration version) migrate the legacy
     // settings above into the first profile.
     final rawProfiles = prefs.getString('vpn_profiles');
+    var needsSecretMigration = false;
     if (rawProfiles != null && rawProfiles.isNotEmpty) {
       try {
         final decoded = jsonDecode(rawProfiles) as List;
-        _profiles = decoded
-            .whereType<Map>()
-            .map((e) => VpnProfile.fromJson(e.cast<String, dynamic>()))
-            .toList();
+        final loaded = <VpnProfile>[];
+        for (final entry in decoded.whereType<Map>()) {
+          final map = entry.cast<String, dynamic>();
+          final storedPassword = (map['password'] ?? '') as String;
+          if (storedPassword.isNotEmpty &&
+              !storedPassword.startsWith(_secretPrefix)) {
+            needsSecretMigration = true;
+          }
+          map['password'] = await _decryptSecret(storedPassword);
+          loaded.add(VpnProfile.fromJson(map));
+        }
+        _profiles = loaded;
       } catch (_) {
         _profiles = [];
       }
@@ -1007,7 +1036,12 @@ class VpnProvider extends ChangeNotifier {
         orElse: () => _profiles.first,
       );
       _applyProfile(active);
+      if (needsSecretMigration) {
+        await _persistProfilesWith(prefs);
+      }
     }
+    // Remove any plaintext password left by an older version.
+    await prefs.remove('vpn_password');
 
     // Restore the last known addresses so the UI does not flash "not connected"
     // while the fresh values are being fetched after a cold start or resume.
@@ -1048,7 +1082,7 @@ class VpnProvider extends ChangeNotifier {
     await prefs.setString('vpn_host', host);
     await prefs.setInt('vpn_port', port);
     await prefs.setString('vpn_username', username);
-    await prefs.setString('vpn_password', password);
+    await prefs.remove('vpn_password');
     await _persistProfiles();
     notifyListeners();
   }
@@ -1659,6 +1693,7 @@ class VpnProvider extends ChangeNotifier {
       reconnectionEnabled: _reconnectionEnabled,
       reconnectionCount: _reconnectionCount,
       reconnectionInterval: _reconnectionInterval,
+      verifyCert: _verifySSLCert,
     );
     // Make sure the native side knows whether to persist the log.
     await _softether.setConnectionLogging(enabled: _connectionLogEnabled);
@@ -1920,7 +1955,7 @@ class VpnProvider extends ChangeNotifier {
     const endpoints = [
       'https://ipwho.is/',
       'https://ipapi.co/json/',
-      'http://ip-api.com/json/',
+      'https://get.geojs.io/v1/ip/geo.json',
     ];
     for (final endpoint in endpoints) {
       final client = HttpClient()
@@ -1950,7 +1985,7 @@ class VpnProvider extends ChangeNotifier {
   IpGeoInfo? _parseGeoInfo(dynamic decoded) {
     if (decoded is! Map) return null;
 
-    // ip-api.com reports failures with status != "success".
+    // Some geo providers report failures with status != "success".
     final status = decoded['status'];
     if (status is String && status.toLowerCase() != 'success') return null;
 

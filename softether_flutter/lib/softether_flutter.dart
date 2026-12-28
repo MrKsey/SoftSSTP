@@ -89,6 +89,11 @@ class SoftetherServer {
   /// tunnel drains the battery less. Data still arrives immediately.
   final bool powerSaving;
 
+  /// Verify the server TLS certificate (chain and hostname) against Android's
+  /// system trust store. Off by default: public VPN Gate servers usually use
+  /// self-signed certificates, so enabling it breaks connections to them.
+  final bool verifyCert;
+
   const SoftetherServer({
     required this.host,
     this.port = 443,
@@ -115,6 +120,7 @@ class SoftetherServer {
     this.udpPort = 0,
     this.qos = true,
     this.powerSaving = false,
+    this.verifyCert = false,
   });
 
   Map<String, dynamic> toMap() => {
@@ -143,6 +149,7 @@ class SoftetherServer {
         'udpPort': udpPort,
         'qos': qos,
         'powerSaving': powerSaving,
+        'verifyCert': verifyCert,
       };
 }
 

@@ -6,6 +6,8 @@
 #include <openssl/ssl.h>
 #include <openssl/err.h>
 #include <openssl/provider.h>
+#include <openssl/pem.h>
+#include <openssl/x509.h>
 #include <string.h>
 #include <errno.h>
 #include <stdlib.h>
@@ -14,8 +16,12 @@
 #include <stdarg.h>
 #include <stdio.h>
 #include <pthread.h>
+#include <dirent.h>
+#include <limits.h>
 #include <sys/socket.h>
+#include <sys/stat.h>
 #include <sys/time.h>
+#include <arpa/inet.h>
 #include <fcntl.h>
 #include <poll.h>
 #include <android/log.h>
@@ -57,6 +63,7 @@ struct ssl_context {
     SSL* ssl;
     BIO* bio;
     int connected;
+    int verify_peer;
 };
 
 // TLS object lifetime guard. Taken SHARED by ssl_read/ssl_write/ssl_shutdown
@@ -114,8 +121,71 @@ static void ssl_init_library(void) {
     pthread_once(&g_ssl_init_once, ssl_init_library_do);
 }
 
+// Add every PEM certificate in [dir] to the X509 store. Android keeps its
+// system roots as individual PEM files (named by subject hash) under
+// /system/etc/security/cacerts (older releases) and
+// /apex/com.android.conscrypt/cacerts (Android 14+).
+static int ssl_load_ca_dir(X509_STORE* store, const char* dir) {
+    DIR* d = opendir(dir);
+    if (d == NULL) return 0;
+
+    int loaded = 0;
+    struct dirent* entry;
+    char path[PATH_MAX];
+    while ((entry = readdir(d)) != NULL) {
+        if (entry->d_name[0] == '.') continue;
+        int n = snprintf(path, sizeof(path), "%s/%s", dir, entry->d_name);
+        if (n <= 0 || (size_t)n >= sizeof(path)) continue;
+        struct stat st;
+        if (stat(path, &st) != 0 || !S_ISREG(st.st_mode)) continue;
+
+        BIO* bio = BIO_new_file(path, "r");
+        if (bio == NULL) {
+            ERR_clear_error();
+            continue;
+        }
+        X509* cert = PEM_read_bio_X509(bio, NULL, NULL, NULL);
+        BIO_free(bio);
+        if (cert == NULL) {
+            ERR_clear_error();
+            continue;
+        }
+        if (X509_STORE_add_cert(store, cert) == 1) {
+            loaded++;
+        } else {
+            // Duplicate roots across directories are harmless.
+            ERR_clear_error();
+        }
+        X509_free(cert);
+    }
+    closedir(d);
+    return loaded;
+}
+
+// Load Android's system trust store into the client CTX.
+static void ssl_load_android_ca_certs(SSL_CTX* c) {
+    X509_STORE* store = SSL_CTX_get_cert_store(c);
+    if (store == NULL) return;
+
+    static const char* const dirs[] = {
+        "/apex/com.android.conscrypt/cacerts",
+        "/system/etc/security/cacerts",
+        "/system/etc/security/cacerts_google",
+        "/apex/com.android.runtime/etc/security/cacerts",
+    };
+    int total = 0;
+    for (size_t i = 0; i < sizeof(dirs) / sizeof(dirs[0]); i++) {
+        total += ssl_load_ca_dir(store, dirs[i]);
+    }
+    if (total > 0) {
+        LOGD("Loaded %d system CA certificate(s) for verification", total);
+    } else {
+        LOGW("No system CA certificates found for verification");
+    }
+}
+
 // Apply the connection options every client CTX needs.
-static void ssl_configure_client_ctx(SSL_CTX* c) {
+static void ssl_configure_client_ctx(SSL_CTX* c, int verify_peer) {
     // Restrict to TLS 1.2 max — VPNGate servers reject TLS 1.3 ClientHellos with RST
     SSL_CTX_set_min_proto_version(c, TLS1_VERSION);
     SSL_CTX_set_max_proto_version(c, TLS1_2_VERSION);
@@ -123,8 +193,9 @@ static void ssl_configure_client_ctx(SSL_CTX* c) {
     // Auto-retry for renegotiation transparency
     SSL_CTX_set_mode(c, SSL_MODE_AUTO_RETRY);
 
-    // Disable verification for VPN connections (self-signed certs are common)
-    SSL_CTX_set_verify(c, SSL_VERIFY_NONE, NULL);
+    // Verification is opt-in: public VPN Gate servers commonly use
+    // self-signed certificates, so the default stays trust-all.
+    SSL_CTX_set_verify(c, verify_peer ? SSL_VERIFY_PEER : SSL_VERIFY_NONE, NULL);
 }
 
 aes_context_t* aes_create(int mode, const uint8_t* key, size_t key_len, 
@@ -369,7 +440,7 @@ int generate_random_bytes(uint8_t* buffer, size_t len) {
     return 0;
 }
 
-ssl_context_t* ssl_create_client(void) {
+ssl_context_t* ssl_create_client(int verify_peer) {
     ssl_context_t* ctx = (ssl_context_t*)calloc(1, sizeof(ssl_context_t));
     if (ctx == NULL) {
         LOGE("Failed to allocate SSL context");
@@ -390,12 +461,20 @@ ssl_context_t* ssl_create_client(void) {
         free(ctx);
         return NULL;
     }
-    ssl_configure_client_ctx(c);
+    ctx->verify_peer = verify_peer ? 1 : 0;
+    if (ctx->verify_peer) {
+        // Parsing the PEM roots touches OpenSSL's global decoder/provider
+        // registries, so serialize it with the other global OpenSSL users.
+        pthread_mutex_lock(&g_openssl_lock);
+        ssl_load_android_ca_certs(c);
+        pthread_mutex_unlock(&g_openssl_lock);
+    }
+    ssl_configure_client_ctx(c, ctx->verify_peer);
     pthread_mutex_unlock(&g_ssl_ctx_create_lock);
 
     ctx->ctx = c;
 
-    LOGD("SSL client context created (per-connection)");
+    LOGD("SSL client context created (per-connection, verify=%d)", ctx->verify_peer);
     return ctx;
 }
 
@@ -463,6 +542,22 @@ int ssl_connect(ssl_context_t* ctx, int socket_fd, const char* hostname) {
     // OpenSSL sends SNI with the IP string; VPNGate servers accept this.
     if (hostname != NULL) {
         SSL_set_tlsext_host_name(ctx->ssl, hostname);
+    }
+
+    // When verification is enabled, also check that the certificate matches
+    // the host the user connected to (DNS name or IP literal).
+    if (ctx->verify_peer && hostname != NULL && hostname[0] != '\0') {
+        X509_VERIFY_PARAM* param = SSL_get0_param(ctx->ssl);
+        struct in_addr ipv4;
+        struct in6_addr ipv6;
+        if (param != NULL) {
+            if (inet_pton(AF_INET, hostname, &ipv4) == 1 ||
+                inet_pton(AF_INET6, hostname, &ipv6) == 1) {
+                X509_VERIFY_PARAM_set1_ip_asc(param, hostname);
+            } else {
+                SSL_set1_host(ctx->ssl, hostname);
+            }
+        }
     }
 
     // Attach socket to SSL
@@ -577,10 +672,15 @@ int ssl_connect(ssl_context_t* ctx, int socket_fd, const char* hostname) {
             ssl_set_last_error("syscall errno=%d %s (openssl=%s)", errno, strerror(errno),
                  err_detail ? ERR_error_string(err_detail, NULL) : "eof");
         } else {
-            LOGE("SSL handshake failed: error=%d detail=%lu (%s)", ssl_error, err_detail,
-                 err_detail ? ERR_error_string(err_detail, NULL) : "none");
-            ssl_set_last_error("err=%d openssl=%s", ssl_error,
-                 err_detail ? ERR_error_string(err_detail, NULL) : "none");
+            long verify_result = SSL_get_verify_result(ctx->ssl);
+            const char* verify_str =
+                (verify_result != X509_V_OK) ? X509_verify_cert_error_string(verify_result) : NULL;
+            LOGE("SSL handshake failed: error=%d detail=%lu (%s) verify=%s", ssl_error, err_detail,
+                 err_detail ? ERR_error_string(err_detail, NULL) : "none",
+                 verify_str ? verify_str : "ok");
+            ssl_set_last_error("err=%d openssl=%s verify=%s", ssl_error,
+                 err_detail ? ERR_error_string(err_detail, NULL) : "none",
+                 verify_str ? verify_str : "ok");
         }
         if (orig_flags >= 0) fcntl(socket_fd, F_SETFL, orig_flags);
         pthread_mutex_lock(&g_openssl_lock);

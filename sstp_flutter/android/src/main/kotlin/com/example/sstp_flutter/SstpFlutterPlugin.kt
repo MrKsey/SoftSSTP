@@ -16,6 +16,7 @@ import androidx.preference.PreferenceManager
 import com.example.sstp_flutter.preference.OscPrefKey
 import com.example.sstp_flutter.preference.accessor.getBooleanPrefValue
 import com.example.sstp_flutter.preference.accessor.getSetPrefValue
+import com.example.sstp_flutter.preference.accessor.getStringPrefValue
 import com.example.sstp_flutter.preference.accessor.getURIPrefValue
 import com.example.sstp_flutter.preference.accessor.setBooleanPrefValue
 import com.example.sstp_flutter.preference.accessor.setIntPrefValue
@@ -23,6 +24,7 @@ import com.example.sstp_flutter.preference.accessor.setSetPrefValue
 import com.example.sstp_flutter.preference.accessor.setStringPrefValue
 import com.example.sstp_flutter.preference.accessor.setURIPrefValue
 import com.example.sstp_flutter.preference.custom.DirectoryPreference
+import com.example.sstp_flutter.security.SecretCipher
 import com.example.sstp_flutter.service.ACTION_VPN_CONNECT
 import com.example.sstp_flutter.service.ACTION_VPN_DISCONNECT
 import com.example.sstp_flutter.service.SstpVpnService
@@ -103,6 +105,7 @@ class SstpFlutterPlugin: FlutterPlugin, MethodCallHandler , ActivityAware, Flutt
     channel.setMethodCallHandler(this)
     context = flutterPluginBinding.applicationContext
     prefs = PreferenceManager.getDefaultSharedPreferences(flutterPluginBinding.applicationContext)
+    migrateLegacySecrets()
     flutterChannel = MethodChannel(flutterPluginBinding.binaryMessenger, "responseReceiver")
     // Initialize the shared log file eagerly so the log screen can read it even
     // if the SSTP service has not run yet (the SoftEther plugin writes to the
@@ -229,7 +232,7 @@ class SstpFlutterPlugin: FlutterPlugin, MethodCallHandler , ActivityAware, Flutt
           setStringPrefValue(proxyUserName,OscPrefKey.PROXY_USERNAME,prefs)
         }
         if (proxyPassword != null) {
-          setStringPrefValue(proxyPassword,OscPrefKey.PROXY_PASSWORD,prefs)
+          setStringPrefValue(SecretCipher.encrypt(proxyPassword), OscPrefKey.PROXY_PASSWORD, prefs)
         }
       }
 
@@ -353,6 +356,30 @@ class SstpFlutterPlugin: FlutterPlugin, MethodCallHandler , ActivityAware, Flutt
       call.method.equals("openBatteryOptimizationList") -> {
         result.success(openBatteryOptimizationList())
       }
+
+      // Keystore-backed encryption for secrets the Dart layer persists (profile
+      // passwords in the app's SharedPreferences).
+      call.method.equals("encryptSecret") -> {
+        val value = call.argument<String>("value") ?: ""
+        result.success(SecretCipher.encrypt(value))
+      }
+
+      call.method.equals("decryptSecret") -> {
+        val value = call.argument<String>("value") ?: ""
+        result.success(SecretCipher.decrypt(value))
+      }
+    }
+  }
+
+  /** Encrypts passwords left in plaintext by older versions of the app. */
+  private fun migrateLegacySecrets() {
+    val homePassword = getStringPrefValue(OscPrefKey.HOME_PASSWORD, prefs)
+    if (homePassword.isNotEmpty() && !SecretCipher.isEncrypted(homePassword)) {
+      setStringPrefValue(SecretCipher.encrypt(homePassword), OscPrefKey.HOME_PASSWORD, prefs)
+    }
+    val proxyPassword = getStringPrefValue(OscPrefKey.PROXY_PASSWORD, prefs)
+    if (proxyPassword.isNotEmpty() && !SecretCipher.isEncrypted(proxyPassword)) {
+      setStringPrefValue(SecretCipher.encrypt(proxyPassword), OscPrefKey.PROXY_PASSWORD, prefs)
     }
   }
 
@@ -453,7 +480,7 @@ class SstpFlutterPlugin: FlutterPlugin, MethodCallHandler , ActivityAware, Flutt
       userName ?:"", OscPrefKey.HOME_USERNAME,prefs
     )
     setStringPrefValue(
-      password ?:"", OscPrefKey.HOME_PASSWORD,prefs
+      SecretCipher.encrypt(password ?: ""), OscPrefKey.HOME_PASSWORD, prefs
     )
     setIntPrefValue(
       sslPort ?: 443, OscPrefKey.SSL_PORT,prefs

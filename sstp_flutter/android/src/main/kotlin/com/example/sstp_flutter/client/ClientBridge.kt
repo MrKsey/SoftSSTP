@@ -8,6 +8,7 @@ import com.example.sstp_flutter.preference.accessor.getBooleanPrefValue
 import com.example.sstp_flutter.preference.accessor.getIntPrefValue
 import com.example.sstp_flutter.preference.accessor.getStringPrefValue
 import com.example.sstp_flutter.preference.getValidAllowedAppInfos
+import com.example.sstp_flutter.security.SecretCipher
 import com.example.sstp_flutter.service.SstpVpnService
 import com.example.sstp_flutter.terminal.IPTerminal
 import com.example.sstp_flutter.terminal.SSLTerminal
@@ -104,7 +105,9 @@ internal class ClientBridge(internal val service: SstpVpnService) {
     internal var ipTerminal: IPTerminal? = null
 
     internal val HOME_USERNAME = getStringPrefValue(OscPrefKey.HOME_USERNAME, prefs)
-    internal val HOME_PASSWORD = getStringPrefValue(OscPrefKey.HOME_PASSWORD, prefs)
+    internal val HOME_PASSWORD = SecretCipher.decrypt(
+        getStringPrefValue(OscPrefKey.HOME_PASSWORD, prefs)
+    )
     internal val PPP_MRU = getIntPrefValue(OscPrefKey.PPP_MRU, prefs)
     internal val PPP_MTU = getIntPrefValue(OscPrefKey.PPP_MTU, prefs)
     internal val PPP_PAP_ENABLED = getBooleanPrefValue(OscPrefKey.PPP_PAP_ENABLED, prefs)

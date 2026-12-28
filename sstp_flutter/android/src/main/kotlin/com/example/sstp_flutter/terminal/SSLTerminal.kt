@@ -14,6 +14,7 @@ import com.example.sstp_flutter.extension.slide
 import com.example.sstp_flutter.extension.toIntAsUByte
 import com.example.sstp_flutter.preference.OscPrefKey
 import com.example.sstp_flutter.preference.accessor.*
+import com.example.sstp_flutter.security.SecretCipher
 import com.example.sstp_flutter.unit.DataUnit
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -368,7 +369,9 @@ internal class SSLTerminal(private val bridge: ClientBridge) {
 
     private suspend fun establishProxy(): Boolean {
         val username = getStringPrefValue(OscPrefKey.PROXY_USERNAME, bridge.prefs)
-        val password = getStringPrefValue(OscPrefKey.PROXY_PASSWORD, bridge.prefs)
+        val password = SecretCipher.decrypt(
+            getStringPrefValue(OscPrefKey.PROXY_PASSWORD, bridge.prefs)
+        )
 
         val request = mutableListOf(
             "CONNECT ${sslHostname}:${sslPort} HTTP/1.1",

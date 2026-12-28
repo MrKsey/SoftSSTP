@@ -1,0 +1,1 @@
+SSTP: on Android 15+ the VPN uses a specialUse foreground service, so it is no longer limited to 6 hours a day. Added optional SoftEther certificate verification (off by default; VPN Gate uses self-signed certificates). VPN passwords are now encrypted with Android Keystore, backups and cleartext HTTP are disabled, and IP lookups use HTTPS only.
