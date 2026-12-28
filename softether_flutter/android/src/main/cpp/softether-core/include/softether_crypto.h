@@ -79,6 +79,9 @@ int ssl_connect(ssl_context_t* ctx, int socket_fd, const char* hostname);
 // (empty string if the last handshake succeeded). Lets a caller surface why a
 // handshake died without turning ssl_connect into an out-parameter API.
 const char* ssl_last_error(void);
+// X509_V_ERR_* code when the last ssl_connect() failed certificate
+// verification, 0 otherwise.
+int ssl_last_verify_error(void);
 // Returns: >0 bytes read, 0 on clean peer shutdown, SE_SSL_READ_TIMEOUT when
 // the socket timed out with no data, -1 on error.
 int ssl_read(ssl_context_t* ctx, uint8_t* buffer, size_t len);

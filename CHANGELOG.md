@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.8.2] - 2026-12-28
+
+**Fixes**
+
+- SoftEther: certificate verification now actually loads Android's system CA store. The bundled OpenSSL is built with `no-stdio`, which makes `BIO_new_file()` return NULL; the previous loader therefore read zero certificates and every verified connection failed. CA files are now read directly and parsed through a memory BIO.
+- SoftEther: a certificate verification failure no longer hangs through every fallback transport and the reconnect retries. The connection fails immediately, the OpenSSL verification reason (for example "self-signed certificate" or "IP address mismatch") is shown in the app and written to the connection log, and the profile hint explains how to turn verification off for self-signed servers.
+- SoftEther: the parallel transport race now stops as soon as every attempt has finished (or one fails certificate verification) instead of waiting for the full timeout, and it no longer falls through to the login stage with an invalid socket.
+- SoftEther: public VPN Gate servers tested use a valid Let's Encrypt certificate for `*.opengw.net`, so verification works when the profile uses the server hostname; profiles that use a bare IP address fail hostname verification as expected.
+
 ## [1.8.1] - 2026-12-28
 
 **What's new**

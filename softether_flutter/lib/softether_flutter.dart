@@ -90,8 +90,9 @@ class SoftetherServer {
   final bool powerSaving;
 
   /// Verify the server TLS certificate (chain and hostname) against Android's
-  /// system trust store. Off by default: public VPN Gate servers usually use
-  /// self-signed certificates, so enabling it breaks connections to them.
+  /// system trust store. Off by default: many public VPN Gate and self-hosted
+  /// SoftEther servers use self-signed certificates, so enabling it breaks
+  /// connections to servers whose certificate is not trusted by Android.
   final bool verifyCert;
 
   const SoftetherServer({

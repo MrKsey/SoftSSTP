@@ -26,6 +26,7 @@ import vn.unlimit.softether.client.SoftEtherClient
 import vn.unlimit.softether.client.protocol.KeepAliveManager
 import vn.unlimit.softether.model.ClientInfo
 import vn.unlimit.softether.model.ConnectionConfig
+import vn.unlimit.softether.model.ConnectionException
 import vn.unlimit.softether.model.ConnectionState
 import vn.unlimit.softether.model.SoftEtherError
 import vn.unlimit.softether.terminal.TunTerminal
@@ -185,6 +186,13 @@ class ConnectionController(
             onStateChange(value)
         }
 
+    // Human-readable reason of the last failed connect attempt, published
+    // before switching to ERROR so the service can include it in the error
+    // event sent to the UI (instead of a generic "connection failed").
+    @Volatile
+    var lastErrorMessage: String = ""
+        private set
+
     // @Volatile: written by the connect flow and read by disconnect()/
     // destroyResources() on other threads (interruptNativeConnect), so the
     // handle must be published before it can be interrupted.
@@ -282,6 +290,15 @@ class ConnectionController(
                     // If performConnect returns, it means success (currentState == CONNECTED)
                     return
                 } catch (e: Exception) {
+                    // Certificate verification failure is deterministic: retrying
+                    // the same server cannot succeed. Report it right away.
+                    if (e is ConnectionException &&
+                        e.errorCode == SoftEtherError.ERR_CERT_VERIFY) {
+                        Log.e(TAG, "Certificate verification failed, not retrying", e)
+                        currentState = ConnectionState.DISCONNECTED
+                        onError(e.message ?: "TLS certificate verification failed")
+                        return
+                    }
                     if (isCancelled.get()) {
                         // Propagate the cancellation so the service runs its
                         // cancel path (destroy + DISCONNECTED) instead of
@@ -505,6 +522,7 @@ class ConnectionController(
         lastLoggedConnectionCount = -1
         lastLoggedAdditionalAttempts = -1
         lastLinkStatsLogAtMs = 0L
+        lastErrorMessage = ""
         currentState = ConnectionState.CONNECTING
         // Deliberately do NOT clear isCancelled here: connect() already rejected
         // a cancelled controller, and clearing it would erase a cancel that lands
@@ -689,10 +707,19 @@ class ConnectionController(
         }
 
         if (result != 0) {
+            val nativeDetail = client.getLastTlsError(nativeHandle)
+            val detail = buildString {
+                append("Connection failed: ${SoftEtherError.getErrorString(result)} ($result)")
+                if (!nativeDetail.isNullOrBlank()) append(": $nativeDetail")
+                if (result == SoftEtherError.ERR_CERT_VERIFY) {
+                    append(". If the server uses a self-signed certificate, ")
+                    append("turn off 'Verify SSL Certificate' in the profile.")
+                }
+            }
+            lastErrorMessage = detail
             currentState = ConnectionState.ERROR
-            val detail = "Connection failed: ${SoftEtherError.getErrorString(result)} ($result)"
             SoftEtherLog.append("ERROR", detail)
-            throw Exception(detail)
+            throw ConnectionException(detail, result)
         }
 
         // Connection established at protocol level — run DHCP before announcing CONNECTED

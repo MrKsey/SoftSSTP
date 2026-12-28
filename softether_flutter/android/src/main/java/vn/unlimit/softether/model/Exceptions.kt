@@ -32,6 +32,7 @@ object SoftEtherError {
     const val ERR_SESSION = 5
     const val ERR_DATA_TRANSMISSION = 6
     const val ERR_TIMEOUT = 7
+    const val ERR_CERT_VERIFY = 8
     const val ERR_UNKNOWN = 99
 
     fun getErrorString(code: Int): String {
@@ -44,6 +45,7 @@ object SoftEtherError {
             ERR_SESSION -> "Session setup failed"
             ERR_DATA_TRANSMISSION -> "Data transmission failed"
             ERR_TIMEOUT -> "Operation timed out"
+            ERR_CERT_VERIFY -> "TLS certificate verification failed"
             ERR_UNKNOWN -> "Unknown error"
             else -> "Undefined error ($code)"
         }

@@ -121,6 +121,65 @@ static void ssl_init_library(void) {
     pthread_once(&g_ssl_init_once, ssl_init_library_do);
 }
 
+// Read one PEM certificate file and add it to the X509 store.
+//
+// OpenSSL here is built with `no-stdio` (see build-openssl-android.sh), which
+// turns BIO_new_file() into a stub that always returns NULL. Reading the file
+// with plain stdio and parsing it through a memory BIO keeps certificate
+// loading working with that build.
+static int ssl_load_ca_file(X509_STORE* store, const char* path) {
+    FILE* f = fopen(path, "rb");
+    if (f == NULL) return 0;
+
+    if (fseek(f, 0, SEEK_END) != 0) {
+        fclose(f);
+        return 0;
+    }
+    long size = ftell(f);
+    if (size <= 0 || size > 1024 * 1024) {
+        fclose(f);
+        return 0;
+    }
+    if (fseek(f, 0, SEEK_SET) != 0) {
+        fclose(f);
+        return 0;
+    }
+
+    unsigned char* data = (unsigned char*)malloc((size_t)size);
+    if (data == NULL) {
+        fclose(f);
+        return 0;
+    }
+    size_t n = fread(data, 1, (size_t)size, f);
+    fclose(f);
+    if (n == 0) {
+        free(data);
+        return 0;
+    }
+
+    BIO* bio = BIO_new_mem_buf(data, (int)n);
+    if (bio == NULL) {
+        free(data);
+        ERR_clear_error();
+        return 0;
+    }
+    X509* cert = PEM_read_bio_X509(bio, NULL, NULL, NULL);
+    BIO_free(bio);
+    free(data);
+    if (cert == NULL) {
+        ERR_clear_error();
+        return 0;
+    }
+
+    int added = X509_STORE_add_cert(store, cert) == 1;
+    if (!added) {
+        // Duplicate roots across directories are harmless.
+        ERR_clear_error();
+    }
+    X509_free(cert);
+    return added ? 1 : 0;
+}
+
 // Add every PEM certificate in [dir] to the X509 store. Android keeps its
 // system roots as individual PEM files (named by subject hash) under
 // /system/etc/security/cacerts (older releases) and
@@ -139,24 +198,9 @@ static int ssl_load_ca_dir(X509_STORE* store, const char* dir) {
         struct stat st;
         if (stat(path, &st) != 0 || !S_ISREG(st.st_mode)) continue;
 
-        BIO* bio = BIO_new_file(path, "r");
-        if (bio == NULL) {
-            ERR_clear_error();
-            continue;
-        }
-        X509* cert = PEM_read_bio_X509(bio, NULL, NULL, NULL);
-        BIO_free(bio);
-        if (cert == NULL) {
-            ERR_clear_error();
-            continue;
-        }
-        if (X509_STORE_add_cert(store, cert) == 1) {
+        if (ssl_load_ca_file(store, path)) {
             loaded++;
-        } else {
-            // Duplicate roots across directories are harmless.
-            ERR_clear_error();
         }
-        X509_free(cert);
     }
     closedir(d);
     return loaded;
@@ -507,9 +551,17 @@ void ssl_destroy(ssl_context_t* ctx) {
 // concurrent handshakes (primary + additional connection) cannot overwrite each
 // other's reason. Filled on every failure path of ssl_connect().
 static __thread char g_tls_last_error[192] = "";
+// X509_V_ERR_* code when the last handshake failed because the peer
+// certificate did not verify; 0 otherwise. Used to fail fast instead of
+// retrying the same server over the other transports.
+static __thread int g_tls_last_verify_code = 0;
 
 const char* ssl_last_error(void) {
     return g_tls_last_error;
+}
+
+int ssl_last_verify_error(void) {
+    return g_tls_last_verify_code;
 }
 
 static void ssl_set_last_error(const char* fmt, ...) {
@@ -527,6 +579,7 @@ int ssl_connect(ssl_context_t* ctx, int socket_fd, const char* hostname) {
     }
 
     g_tls_last_error[0] = '\0';
+    g_tls_last_verify_code = 0;
 
     pthread_rwlock_wrlock(&g_tls_use_lock);
     ctx->ssl = SSL_new(ctx->ctx);
@@ -664,6 +717,10 @@ int ssl_connect(ssl_context_t* ctx, int socket_fd, const char* hostname) {
         
         // Other error - handshake failed
         unsigned long err_detail = ERR_get_error();
+        long verify_result = SSL_get_verify_result(ctx->ssl);
+        if (ctx->verify_peer && verify_result != X509_V_OK) {
+            g_tls_last_verify_code = (int)verify_result;
+        }
         if (ssl_error == SSL_ERROR_SYSCALL) {
             // errno==0 means unexpected EOF (server closed connection)
             LOGE("SSL handshake failed: error=%d SSL_ERROR_SYSCALL errno=%d (%s) detail=%lu (%s)",
@@ -672,7 +729,6 @@ int ssl_connect(ssl_context_t* ctx, int socket_fd, const char* hostname) {
             ssl_set_last_error("syscall errno=%d %s (openssl=%s)", errno, strerror(errno),
                  err_detail ? ERR_error_string(err_detail, NULL) : "eof");
         } else {
-            long verify_result = SSL_get_verify_result(ctx->ssl);
             const char* verify_str =
                 (verify_result != X509_V_OK) ? X509_verify_cert_error_string(verify_result) : NULL;
             LOGE("SSL handshake failed: error=%d detail=%lu (%s) verify=%s", ssl_error, err_detail,
@@ -687,7 +743,7 @@ int ssl_connect(ssl_context_t* ctx, int socket_fd, const char* hostname) {
         SSL_free(ctx->ssl);
         pthread_mutex_unlock(&g_openssl_lock);
         ctx->ssl = NULL;
-        return -1;
+        return g_tls_last_verify_code != 0 ? -2 : -1;
     }
 
     // Restore the caller's socket mode before returning in every case.

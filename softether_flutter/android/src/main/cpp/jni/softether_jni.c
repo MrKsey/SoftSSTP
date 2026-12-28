@@ -581,6 +581,18 @@ JNIEXPORT jstring JNICALL Java_vn_unlimit_softether_client_SoftEtherClient_nativ
     return (*env)->NewStringUTF(env, detail);
 }
 
+// Detail of the last TLS handshake failure (OpenSSL reason / certificate verify
+// error), or null when no handshake has failed. Lets the app log show why a
+// certificate check failed instead of a bare "TLS handshake failed".
+JNIEXPORT jstring JNICALL Java_vn_unlimit_softether_client_SoftEtherClient_nativeGetLastTlsError(
+    JNIEnv *env, jobject thiz, jlong handle) {
+    if (handle == 0) return NULL;
+    softether_connection_t* conn = (softether_connection_t*)handle;
+    const char* detail = softether_get_last_tls_error(conn);
+    if (detail == NULL || detail[0] == '\0') return NULL;
+    return (*env)->NewStringUTF(env, detail);
+}
+
 // Per-link traffic split. Returns long[2*(MAX_SE_CONNECTIONS+1)]:
 //   [0 .. MAX]                    -> tx bytes per link (0 = primary, i+1 = slot i)
 //   [MAX+1 .. 2*MAX+1]            -> rx bytes per link

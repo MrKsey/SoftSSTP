@@ -303,11 +303,19 @@ class SoftEtherClient {
     external fun nativeGetSessionDetail(handle: Long): String?
     external fun nativeGetLinkStats(handle: Long): LongArray?
     external fun nativeGetLastLinkError(handle: Long): String?
+    external fun nativeGetLastTlsError(handle: Long): String?
     external fun nativeGetAllSocketFds(handle: Long): IntArray?
     external fun nativeForceCloseSocket(handle: Long)
     external fun nativeGetClientMac(handle: Long): ByteArray?
     external fun nativeSetClientMac(handle: Long, mac: ByteArray)
     external fun nativeSendRaw(handle: Long, data: ByteArray, length: Int): Int
+
+    /**
+     * Detail of the last TLS handshake failure (OpenSSL reason / certificate
+     * verify error), or null when no handshake has failed.
+     */
+    fun getLastTlsError(handle: Long = activeHandle()): String? =
+        if (handle == 0L) null else nativeGetLastTlsError(handle)
 
     /**
      * This session's virtual MAC address (6 bytes), or null if the handle is invalid.

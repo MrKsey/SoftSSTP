@@ -39,7 +39,11 @@ class SoftetherFlutterPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, A
     private var activityResultListener: PluginRegistry.ActivityResultListener? = null
 
     private val stateListener = object : SoftEtherVpnService.StateListener {
-        override fun onSoftEtherStateChanged(state: String, assignedIp: String) {
+        override fun onSoftEtherStateChanged(
+            state: String,
+            assignedIp: String,
+            errorMessage: String
+        ) {
             val isError = state == SoftEtherVpnService.STATE_ERROR
             eventChannel.invokeMethod(
                 "connectResponse",
@@ -48,7 +52,9 @@ class SoftetherFlutterPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, A
                     "ip" to assignedIp,
                     "error" to isError,
                     "errorCode" to if (isError) "SOFTETHER_ERROR" else "",
-                    "errorMessage" to if (isError) "SoftEther connection failed" else "",
+                    "errorMessage" to if (isError) {
+                        errorMessage.ifBlank { "SoftEther connection failed" }
+                    } else "",
                 )
             )
         }

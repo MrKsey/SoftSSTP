@@ -48,7 +48,7 @@ import java.util.Collections
 class SoftEtherVpnService : VpnService() {
     /** Listener interface — same pattern as OpenVPN's VpnStatus.StateListener */
     interface StateListener {
-        fun onSoftEtherStateChanged(state: String, assignedIp: String)
+        fun onSoftEtherStateChanged(state: String, assignedIp: String, errorMessage: String)
     }
 
     interface TrafficListener {
@@ -108,6 +108,10 @@ class SoftEtherVpnService : VpnService() {
         var currentState: String = STATE_DISCONNECTED
             private set
         var currentAssignedIp: String = ""
+            private set
+        // Reason of the last ERROR state, kept for listeners that attach after
+        // the failure and for the final STATE_ERROR broadcast in stopVpn().
+        var currentErrorMessage: String = ""
             private set
         /**
          * True while this service instance exists. It is the only signal that
@@ -170,7 +174,7 @@ class SoftEtherVpnService : VpnService() {
             if (!stateListeners.contains(listener)) {
                 stateListeners.add(listener)
                 // Immediately deliver current state (same as OpenVPN's mLaststate replay)
-                listener.onSoftEtherStateChanged(currentState, currentAssignedIp)
+                listener.onSoftEtherStateChanged(currentState, currentAssignedIp, currentErrorMessage)
             }
         }
 
@@ -191,9 +195,11 @@ class SoftEtherVpnService : VpnService() {
 
         var notificationTargetActivity: Class<*>? = null
 
-        private fun notifyListeners(state: String, assignedIp: String) {
+        private fun notifyListeners(state: String, assignedIp: String, errorMessage: String = "") {
             currentState = state
             currentAssignedIp = assignedIp
+            currentErrorMessage = if (state == STATE_ERROR) errorMessage else ""
+            val publishedError = currentErrorMessage
             // Anchor (or clear) the uptime timer on the transition, not on every
             // event, so a reconnect starts a fresh timer and a disconnect stops it.
             if (state == STATE_CONNECTED) {
@@ -202,7 +208,9 @@ class SoftEtherVpnService : VpnService() {
                 connectedAtMs = 0L
             }
             mainHandler.post {
-                stateListeners.forEach { it.onSoftEtherStateChanged(state, assignedIp) }
+                stateListeners.forEach {
+                    it.onSoftEtherStateChanged(state, assignedIp, publishedError)
+                }
             }
         }
 
@@ -715,7 +723,14 @@ class SoftEtherVpnService : VpnService() {
         )
 
         // Send disconnect/error broadcast immediately so the UI reacts right away
-        sendConnectionStateBroadcast(if (disconnectByError) STATE_ERROR else STATE_DISCONNECTED)
+        sendConnectionStateBroadcast(
+            if (disconnectByError) STATE_ERROR else STATE_DISCONNECTED,
+            errorMessage = if (disconnectByError) {
+                currentErrorMessage.ifEmpty { controller?.lastErrorMessage.orEmpty() }
+            } else {
+                ""
+            }
+        )
         notifyTrafficListeners(SoftEtherTrafficSnapshot.EMPTY)
 
         // Cancel the connection coroutine so it won't interfere
@@ -807,9 +822,17 @@ class SoftEtherVpnService : VpnService() {
      * Notify listeners of state change and update notification.
      * Uses in-process listener pattern (no broadcasts) — works on all Android versions.
      */
-    private fun sendConnectionStateBroadcast(state: String, hostname: String = "") {
+    private fun sendConnectionStateBroadcast(
+        state: String,
+        hostname: String = "",
+        errorMessage: String = ""
+    ) {
         val ip = hostname.ifEmpty { currentAssignedIp }
-        notifyListeners(state, if (state == STATE_DISCONNECTED || state == STATE_ERROR) "" else ip)
+        notifyListeners(
+            state,
+            if (state == STATE_DISCONNECTED || state == STATE_ERROR) "" else ip,
+            errorMessage
+        )
         Log.d(TAG, if (ip.isNotEmpty()) "State changed: $state ip=$ip" else "State changed: $state")
     }
 
@@ -1193,7 +1216,11 @@ class SoftEtherVpnService : VpnService() {
                 ConnectionState.ERROR -> STATE_ERROR
                 else -> STATE_DISCONNECTED
             }
-            sendConnectionStateBroadcast(stateValue, "")
+            sendConnectionStateBroadcast(
+                stateValue,
+                "",
+                if (state == ConnectionState.ERROR) controller?.lastErrorMessage.orEmpty() else ""
+            )
             // The tunnel is gone and the user did not ask for it, so stop the
             // service instead of leaving it running with a foreground
             // notification and `isRunning` still set. That stale state made the

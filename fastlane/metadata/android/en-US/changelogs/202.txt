@@ -1,0 +1,1 @@
+SoftEther: fixed SSL certificate verification (system CA certificates were not loaded because OpenSSL is built without stdio). Certificate failures now fail fast with the real reason instead of hanging through fallback transports, and the error is shown in the app and connection log.

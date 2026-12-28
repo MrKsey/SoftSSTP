@@ -1201,6 +1201,7 @@ const char* softether_error_string(int error_code) {
         case ERR_SESSION: return "Session setup failed";
         case ERR_DATA_TRANSMISSION: return "Data transmission failed";
         case ERR_TIMEOUT: return "Operation timed out";
+        case ERR_CERT_VERIFY: return "TLS certificate verification failed";
         case ERR_UNKNOWN: return "Unknown error";
         default: return "Undefined error";
     }
@@ -1225,12 +1226,18 @@ static int perform_tls_handshake(softether_connection_t* conn, const char* hostn
     conn->ssl_ctx = ssl_ctx;
 
     // Perform SSL connect — pass hostname for SNI (server may require extension presence)
-    if (ssl_connect(ssl_ctx, conn->socket_fd, hostname) != 0) {
-        LOGE("SSL handshake failed");
+    int tls_rc = ssl_connect(ssl_ctx, conn->socket_fd, hostname);
+    if (tls_rc != 0) {
+        int verify_err = ssl_last_verify_error();
+        snprintf(conn->last_tls_error, sizeof(conn->last_tls_error), "%s", ssl_last_error());
+        LOGE("SSL handshake failed%s: %s",
+             verify_err ? " (certificate verification)" : "",
+             conn->last_tls_error[0] ? conn->last_tls_error : "unknown reason");
         ssl_destroy(ssl_ctx);
         conn->ssl_ctx = NULL;
-        return ERR_TLS_HANDSHAKE;
+        return (tls_rc == -2 || verify_err != 0) ? ERR_CERT_VERIFY : ERR_TLS_HANDSHAKE;
     }
+    conn->last_tls_error[0] = '\0';
 
     conn->ssl = ssl_ctx;
     
@@ -1722,7 +1729,23 @@ typedef struct {
 
     // Output (written by thread, read by main after join)
     transport_result_t result;
+    // Set by the trampoline once the thread function returned (success or
+    // failure), so the race loop can stop as soon as every attempt is done
+    // instead of spinning until the whole deadline.
+    volatile int done;
 } transport_thread_ctx_t;
+
+typedef struct {
+    void* (*func)(void*);
+    transport_thread_ctx_t* ctx;
+} transport_thread_start_t;
+
+static void* transport_thread_trampoline(void* arg) {
+    transport_thread_start_t* start = (transport_thread_start_t*)arg;
+    start->func(start->ctx);
+    __sync_lock_test_and_set(&start->ctx->done, 1);
+    return NULL;
+}
 
 // Staggered delay per transport type (milliseconds).
 static uint32_t transport_delay_ms(int type) {
@@ -1817,11 +1840,14 @@ static void* transport_thread_tcp(void* arg) {
         return NULL;
     }
 
-    if (ssl_connect(ssl_ctx, fd, ctx->connect_host) != 0) {
-        LOGD("[%s] TLS handshake failed", transport_name(TRANSPORT_TCP));
+    int tls_rc = ssl_connect(ssl_ctx, fd, ctx->connect_host);
+    if (tls_rc != 0) {
+        int verify_err = ssl_last_verify_error();
+        snprintf(r->error_detail, sizeof(r->error_detail), "%s", ssl_last_error());
+        LOGD("[%s] TLS handshake failed: %s", transport_name(TRANSPORT_TCP), r->error_detail);
         ssl_destroy(ssl_ctx);
         close(fd);
-        r->error = ERR_TLS_HANDSHAKE;
+        r->error = (tls_rc == -2 || verify_err != 0) ? ERR_CERT_VERIFY : ERR_TLS_HANDSHAKE;
         return NULL;
     }
 
@@ -1904,11 +1930,20 @@ static void* transport_thread_rudp_direct(void* arg) {
     // TLS handshake over the R-UDP transport
     int fd = rudp_transport_get_fd(tr);
     ssl_context_t* ssl_ctx = ssl_create_client(ctx->conn ? ctx->conn->verify_cert : 0);
-    if (ssl_ctx == NULL || ssl_connect(ssl_ctx, fd, ctx->connect_host) != 0) {
-        LOGD("[%s] TLS handshake failed", transport_name(TRANSPORT_RUDP_DIRECT));
-        if (ssl_ctx) ssl_destroy(ssl_ctx);
+    if (ssl_ctx == NULL) {
+        LOGD("[%s] failed to create SSL context", transport_name(TRANSPORT_RUDP_DIRECT));
         rudp_transport_destroy(tr);
         r->error = ERR_TLS_HANDSHAKE;
+        return NULL;
+    }
+    int tls_rc = ssl_connect(ssl_ctx, fd, ctx->connect_host);
+    if (tls_rc != 0) {
+        int verify_err = ssl_last_verify_error();
+        snprintf(r->error_detail, sizeof(r->error_detail), "%s", ssl_last_error());
+        LOGD("[%s] TLS handshake failed: %s", transport_name(TRANSPORT_RUDP_DIRECT), r->error_detail);
+        ssl_destroy(ssl_ctx);
+        rudp_transport_destroy(tr);
+        r->error = (tls_rc == -2 || verify_err != 0) ? ERR_CERT_VERIFY : ERR_TLS_HANDSHAKE;
         return NULL;
     }
 
@@ -2007,11 +2042,20 @@ static void* transport_thread_natt(void* arg) {
     // TLS handshake over the R-UDP transport
     int fd = rudp_transport_get_fd(tr);
     ssl_context_t* ssl_ctx = ssl_create_client(ctx->conn ? ctx->conn->verify_cert : 0);
-    if (ssl_ctx == NULL || ssl_connect(ssl_ctx, fd, ctx->connect_host) != 0) {
-        LOGD("[%s] TLS handshake failed", transport_name(TRANSPORT_NATT));
-        if (ssl_ctx) ssl_destroy(ssl_ctx);
+    if (ssl_ctx == NULL) {
+        LOGD("[%s] failed to create SSL context", transport_name(TRANSPORT_NATT));
         rudp_transport_destroy(tr);
         r->error = ERR_TLS_HANDSHAKE;
+        return NULL;
+    }
+    int tls_rc = ssl_connect(ssl_ctx, fd, ctx->connect_host);
+    if (tls_rc != 0) {
+        int verify_err = ssl_last_verify_error();
+        snprintf(r->error_detail, sizeof(r->error_detail), "%s", ssl_last_error());
+        LOGD("[%s] TLS handshake failed: %s", transport_name(TRANSPORT_NATT), r->error_detail);
+        ssl_destroy(ssl_ctx);
+        rudp_transport_destroy(tr);
+        r->error = (tls_rc == -2 || verify_err != 0) ? ERR_CERT_VERIFY : ERR_TLS_HANDSHAKE;
         return NULL;
     }
 
@@ -2090,11 +2134,20 @@ static void* transport_thread_dns(void* arg) {
     // TLS handshake over the DNS transport
     int fd = rudp_transport_get_fd(tr);
     ssl_context_t* ssl_ctx = ssl_create_client(ctx->conn ? ctx->conn->verify_cert : 0);
-    if (ssl_ctx == NULL || ssl_connect(ssl_ctx, fd, ctx->connect_host) != 0) {
-        LOGD("[%s] TLS handshake failed", transport_name(TRANSPORT_DNS));
-        if (ssl_ctx) ssl_destroy(ssl_ctx);
+    if (ssl_ctx == NULL) {
+        LOGD("[%s] failed to create SSL context", transport_name(TRANSPORT_DNS));
         rudp_transport_destroy(tr);
         r->error = ERR_TLS_HANDSHAKE;
+        return NULL;
+    }
+    int tls_rc = ssl_connect(ssl_ctx, fd, ctx->connect_host);
+    if (tls_rc != 0) {
+        int verify_err = ssl_last_verify_error();
+        snprintf(r->error_detail, sizeof(r->error_detail), "%s", ssl_last_error());
+        LOGD("[%s] TLS handshake failed: %s", transport_name(TRANSPORT_DNS), r->error_detail);
+        ssl_destroy(ssl_ctx);
+        rudp_transport_destroy(tr);
+        r->error = (tls_rc == -2 || verify_err != 0) ? ERR_CERT_VERIFY : ERR_TLS_HANDSHAKE;
         return NULL;
     }
 
@@ -2173,11 +2226,20 @@ static void* transport_thread_icmp(void* arg) {
     // TLS handshake over the ICMP transport
     int fd = rudp_transport_get_fd(tr);
     ssl_context_t* ssl_ctx = ssl_create_client(ctx->conn ? ctx->conn->verify_cert : 0);
-    if (ssl_ctx == NULL || ssl_connect(ssl_ctx, fd, ctx->connect_host) != 0) {
-        LOGD("[%s] TLS handshake failed", transport_name(TRANSPORT_ICMP));
-        if (ssl_ctx) ssl_destroy(ssl_ctx);
+    if (ssl_ctx == NULL) {
+        LOGD("[%s] failed to create SSL context", transport_name(TRANSPORT_ICMP));
         rudp_transport_destroy(tr);
         r->error = ERR_TLS_HANDSHAKE;
+        return NULL;
+    }
+    int tls_rc = ssl_connect(ssl_ctx, fd, ctx->connect_host);
+    if (tls_rc != 0) {
+        int verify_err = ssl_last_verify_error();
+        snprintf(r->error_detail, sizeof(r->error_detail), "%s", ssl_last_error());
+        LOGD("[%s] TLS handshake failed: %s", transport_name(TRANSPORT_ICMP), r->error_detail);
+        ssl_destroy(ssl_ctx);
+        rudp_transport_destroy(tr);
+        r->error = (tls_rc == -2 || verify_err != 0) ? ERR_CERT_VERIFY : ERR_TLS_HANDSHAKE;
         return NULL;
     }
 
@@ -2296,6 +2358,10 @@ static int softether_connect_parallel_race(softether_connection_t* conn,
 
     // Launch all transport threads
     pthread_t thread_ids[TRANSPORT_ICMP + 1];
+    transport_thread_start_t thread_starts[TRANSPORT_ICMP + 1];
+    int thread_created[TRANSPORT_ICMP + 1];
+    memset(thread_starts, 0, sizeof(thread_starts));
+    memset(thread_created, 0, sizeof(thread_created));
     for (int i = 0; i < num_transports; i++) {
         void* (*func)(void*);
         switch (threads[i].transport_type) {
@@ -2308,22 +2374,52 @@ static int softether_connect_parallel_race(softether_connection_t* conn,
         }
         if (func) {
             threads[i].conn = conn;
-            pthread_create(&thread_ids[i], NULL, func, &threads[i]);
+            thread_starts[i].func = func;
+            thread_starts[i].ctx = &threads[i];
+            if (pthread_create(&thread_ids[i], NULL, transport_thread_trampoline,
+                               &thread_starts[i]) == 0) {
+                thread_created[i] = 1;
+            } else {
+                threads[i].result.error = ERR_TCP_CONNECT;
+                __sync_lock_test_and_set(&threads[i].done, 1);
+            }
+        } else {
+            threads[i].result.error = ERR_TCP_CONNECT;
+            __sync_lock_test_and_set(&threads[i].done, 1);
         }
     }
 
-    // Wait for first winner or deadline
+    // Wait for the first winner, a deterministic certificate failure, all
+    // attempts finishing, or the deadline. Previously the loop only checked for
+    // a winner, so a fast failure on every transport still spun until the full
+    // 30 s timeout before falling through.
     uint64_t deadline = softether_tick_ms() + race_timeout_ms;
     transport_result_t* winner = NULL;
+    transport_result_t* cert_failure = NULL;
+    transport_result_t* tls_failure = NULL;
     while (softether_tick_ms() < deadline) {
-        // Check if any thread won
+        int all_done = 1;
+        cert_failure = NULL;
+        tls_failure = NULL;
+        __sync_synchronize();
         for (int i = 0; i < num_transports; i++) {
-            if (threads[i].result.finished && threads[i].result.ok) {
-                winner = &threads[i].result;
+            if (!threads[i].done) {
+                all_done = 0;
+                continue;
+            }
+            transport_result_t* res = &threads[i].result;
+            if (res->finished && res->ok) {
+                winner = res;
                 break;
             }
+            if (res->error == ERR_CERT_VERIFY) {
+                cert_failure = res;
+            } else if (res->error == ERR_TLS_HANDSHAKE) {
+                tls_failure = res;
+            }
         }
-        if (winner) break;
+        if (winner || cert_failure) break;
+        if (all_done) break;
         if (conn->abort_connect) break;
         usleep(10000);  // 10ms poll
     }
@@ -2331,14 +2427,30 @@ static int softether_connect_parallel_race(softether_connection_t* conn,
     // Cancel all threads
     __sync_lock_test_and_set(&cancel_flag, 1);
 
-    // Join all threads
+    // Join all created threads
     for (int i = 0; i < num_transports; i++) {
-        pthread_join(thread_ids[i], NULL);
+        if (thread_created[i]) {
+            pthread_join(thread_ids[i], NULL);
+        }
     }
 
     if (winner == NULL) {
+        if (cert_failure != NULL) {
+            snprintf(conn->last_tls_error, sizeof(conn->last_tls_error), "%s",
+                     cert_failure->error_detail);
+            LOGE("Parallel race: certificate verification failed: %s",
+                 conn->last_tls_error[0] ? conn->last_tls_error : "unknown reason");
+            return ERR_CERT_VERIFY;
+        }
+        if (tls_failure != NULL) {
+            snprintf(conn->last_tls_error, sizeof(conn->last_tls_error), "%s",
+                     tls_failure->error_detail);
+            LOGD("Parallel race: all transports failed (TLS: %s)",
+                 conn->last_tls_error[0] ? conn->last_tls_error : "unknown reason");
+            return ERR_TLS_HANDSHAKE;
+        }
         LOGD("Parallel race: all transports failed");
-        return -1;
+        return ERR_TCP_CONNECT;
     }
 
     // Promote winner to conn
@@ -2352,7 +2464,7 @@ static int softether_connect_parallel_race(softether_connection_t* conn,
         conn->using_nat_t = 1;
     }
 
-    return 0;
+    return ERR_NONE;
 }
 
 // Connect with HubName
@@ -2370,6 +2482,7 @@ int softether_connect_with_hub(softether_connection_t* conn, const char* host, i
 
     // Fresh connect: clear any abort left over from a previous cancel.
     conn->abort_connect = 0;
+    conn->last_tls_error[0] = '\0';
 
     // Ensure no stale NAT-T transport is carried into a fresh connect attempt
     // (re-entered via softether_reconnect). The app fd must already be closed.
@@ -2544,7 +2657,8 @@ int softether_connect_with_hub(softether_connection_t* conn, const char* host, i
         if (tcp_ok) {
             result = perform_tls_handshake(conn, connect_host);
             if (result != ERR_NONE) {
-                LOGE("TLS handshake failed over TCP");
+                LOGE("TLS handshake failed over TCP (%d): %s", result,
+                     conn->last_tls_error[0] ? conn->last_tls_error : "unknown reason");
                 close(conn->socket_fd);
                 conn->socket_fd = -1;
             }
@@ -2558,6 +2672,16 @@ int softether_connect_with_hub(softether_connection_t* conn, const char* host, i
             LOGD("Connect aborted by user (abort flag) - skipping UDP fallback");
             softether_disconnect(conn);
             return ERR_TIMEOUT;
+        }
+
+        // A certificate verification failure is deterministic: every transport
+        // reaches the same server with the same certificate, so retrying over
+        // R-UDP/NAT-T/DNS/ICMP only burns timeouts and hides the real error.
+        if (result == ERR_CERT_VERIFY) {
+            LOGE("TLS certificate verification failed: %s",
+                 conn->last_tls_error[0] ? conn->last_tls_error : "unknown reason");
+            softether_disconnect(conn);
+            return result;
         }
 
         // TCP failed — fall back to parallel UDP transport race: race direct
@@ -2581,6 +2705,17 @@ int softether_connect_with_hub(softether_connection_t* conn, const char* host, i
         LOGD("Connect aborted by user (abort flag) - skipping login");
         softether_disconnect(conn);
         return ERR_TIMEOUT;
+    }
+
+    // Every transport attempt failed. Do not fall through to the login stage
+    // with an invalid socket (the old code did, then ran the NAT-T fallback a
+    // second time for another full timeout).
+    if (result != ERR_NONE) {
+        LOGE("All transport attempts failed: %d (%s) %s", result,
+             softether_error_string(result),
+             conn->last_tls_error[0] ? conn->last_tls_error : "");
+        softether_disconnect(conn);
+        return result;
     }
 
     // Store server info
@@ -4307,6 +4442,11 @@ void softether_set_verify_cert(softether_connection_t* conn, int verify) {
         conn->verify_cert = verify ? 1 : 0;
         LOGD("TLS certificate verification %s", conn->verify_cert ? "enabled" : "disabled");
     }
+}
+
+const char* softether_get_last_tls_error(softether_connection_t* conn) {
+    if (conn == NULL) return "";
+    return conn->last_tls_error;
 }
 
 void softether_set_protect_callback(softether_connection_t* conn,

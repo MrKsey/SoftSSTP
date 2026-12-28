@@ -994,9 +994,10 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
             value: _verifySSLCert,
             help:
                 'Validate the server certificate chain and hostname against '
-                "Android's trusted CAs. Off by default because public VPN "
-                'Gate servers usually use self-signed certificates; turning '
-                'it on will make connections to them fail.',
+                "Android's trusted CAs. Off by default because many public "
+                'VPN Gate and self-hosted SoftEther servers use self-signed '
+                'certificates; connections to servers whose certificate is '
+                'not trusted by Android will fail.',
             onChanged: (value) {
               setState(() {
                 _verifySSLCert = value;
@@ -1017,10 +1018,10 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text(
-                      'Strict verification is on. Public VPN Gate servers '
-                      'usually use self-signed certificates, so connections '
-                      'to them will fail unless their certificate is trusted '
-                      'by Android.',
+                      'Strict verification is on. Connections to servers with '
+                      'self-signed or otherwise untrusted certificates '
+                      '(common among public VPN Gate and self-hosted servers) '
+                      'will fail.',
                       style: TextStyle(
                         fontSize: 11,
                         color: Colors.orange,
@@ -1717,9 +1718,10 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
       (
         'Verify SSL Certificate',
         "Validate the server certificate chain and hostname against Android's "
-            'trusted CAs. Off by default because public VPN Gate servers '
-            'usually use self-signed certificates; turning it on will make '
-            'connections to them fail.',
+            'trusted CAs. Off by default because many public VPN Gate and '
+            'self-hosted SoftEther servers use self-signed certificates; '
+            'connections to servers whose certificate is not trusted by '
+            'Android will fail.',
       ),
     ];
 

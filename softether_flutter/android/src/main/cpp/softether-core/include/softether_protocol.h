@@ -56,6 +56,10 @@ static inline uint64_t softether_tick_ms(void) {
 #define ERR_SESSION             5
 #define ERR_DATA_TRANSMISSION   6
 #define ERR_TIMEOUT             7
+// The server TLS certificate did not verify (chain, hostname or IP). Distinct
+// from ERR_TLS_HANDSHAKE so the caller can fail fast instead of retrying the
+// same server over every transport and reporting a generic handshake error.
+#define ERR_CERT_VERIFY         8
 #define ERR_UNKNOWN             99
 
 // Connection state
@@ -101,6 +105,7 @@ typedef struct {
     void* ssl;                  // ssl_context_t* (won transport)
     rudp_transport_t* transport; // For R-UDP-based transports (NATT/DNS/ICMP/RUDP_DIRECT)
     int error;                  // ERR_NONE on success, error code on failure
+    char error_detail[192];     // OpenSSL/TLS reason for the failure, when known
     int finished;               // atomic: 1 when this attempt completed
     int ok;                     // atomic: 1 on success (only set by winner)
 } transport_result_t;
@@ -204,6 +209,9 @@ typedef struct softether_connection {
     // 1 = verify the server TLS certificate (chain + hostname) against the
     // system CA store; 0 = trust any certificate (default, self-signed VPN Gate).
     int verify_cert;
+    // Last TLS failure detail (OpenSSL reason / certificate verify error),
+    // copied out to the UI log so the user sees why the handshake failed.
+    char last_tls_error[256];
     // Client MAC address (for Ethernet L2 encapsulation)
     uint8_t client_mac[6];     // Locally-administered random MAC
     // Gateway MAC address (resolved via ARP after DHCP)
@@ -474,6 +482,9 @@ void softether_set_auth_type(softether_connection_t* conn, int auth_type);
 
 // Enable/disable TLS certificate verification for this connection.
 void softether_set_verify_cert(softether_connection_t* conn, int verify);
+
+// Human-readable detail of the last TLS handshake failure, or "" if none.
+const char* softether_get_last_tls_error(softether_connection_t* conn);
 
 // Install a platform hook that is invoked on every newly created additional
 // socket before connect(), so the platform can protect it from the VPN tunnel.
