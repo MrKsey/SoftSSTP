@@ -13,9 +13,9 @@ RepoType: git
 Repo: https://github.com/MrKsey/SoftSSTP.git
 
 Builds:
-  - versionName: 1.8.1
-    versionCode: 191
-    commit: c07a4223f47941e08ab9013fa42bcfc06497c41a
+  - versionName: 1.8.2
+    versionCode: 201
+    commit: 8d08cca9a3b442198c997e6dbd352f871f6758cf
     subdir: SoftSSTP
     submodules: true
     sudo:
@@ -73,9 +73,9 @@ Builds:
       - cd $orig/SoftSSTP
     ndk: 28.2.13676358
 
-  - versionName: 1.8.1
-    versionCode: 192
-    commit: c07a4223f47941e08ab9013fa42bcfc06497c41a
+  - versionName: 1.8.2
+    versionCode: 202
+    commit: 8d08cca9a3b442198c997e6dbd352f871f6758cf
     subdir: SoftSSTP
     submodules: true
     sudo:
@@ -141,5 +141,5 @@ VercodeOperation:
   - '%c * 10 + 1'
   - '%c * 10 + 2'
 UpdateCheckData: SoftSSTP/pubspec.yaml|version:\s.+\+(\d+)|.|version:\s(.+)\+
-CurrentVersion: 1.8.1
-CurrentVersionCode: 192
+CurrentVersion: 1.8.2
+CurrentVersionCode: 202
