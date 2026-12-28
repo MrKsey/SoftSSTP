@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.9.1] - 2026-12-29
+
+**Changes**
+
+- Profile settings: the "?" help next to Verify SSL Certificate and Verify Hostname now explains what each check does, how they differ (certificate chain vs. hostname match) and why both are off by default. Added help for Custom DNS and Custom SNI as well.
+
 ## [1.9.0] - 2026-12-29
 
 **What's new**

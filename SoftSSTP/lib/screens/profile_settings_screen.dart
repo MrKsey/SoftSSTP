@@ -572,6 +572,13 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
                       color: AppTheme.textPrimary,
                     ),
                   ),
+                  _helpIcon(
+                    'Custom DNS',
+                    'Use the DNS server entered below instead of the default '
+                        'resolver. When "Request DNS from server" is on, this '
+                        'address is used in addition to the DNS servers pushed '
+                        'by the VPN server.',
+                  ),
                 ],
               ),
               Switch(
@@ -634,11 +641,15 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
             subtitle: 'Validate the server certificate',
             value: _verifySSLCert,
             help:
-                "Validate the server certificate chain against Android's "
-                'trusted CAs (and any certificates imported below). Off by '
-                'default because many public VPN Gate and self-hosted servers '
-                'use self-signed certificates; connections to servers whose '
-                'certificate is not trusted will fail.',
+                "Checks that the server certificate is trusted: its signature "
+                "chain leads to a CA in Android's system store (or a "
+                'certificate imported under Add Certificate) and it is not '
+                'expired. It does not check which host the certificate was '
+                'issued for — that is what Verify Hostname does. Both checks '
+                'together give full TLS verification.\n\n'
+                'Off by default because many public VPN Gate and self-hosted '
+                'servers use self-signed or otherwise untrusted certificates, '
+                'so turning this on would block connections to them.',
             onChanged: (value) {
               setState(() {
                 _verifySSLCert = value;
@@ -681,12 +692,16 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
                 'Validate that the certificate matches the server hostname',
             value: _verifyHostName,
             help:
-                'Require the server certificate to match the hostname or IP '
-                'you connect to. Independent of Verify SSL Certificate: it can '
-                'reject a certificate issued for a different host even when '
-                'chain verification is off. Turn it off if you connect by IP '
-                'address to a server whose certificate only lists its DNS '
-                'name.',
+                'Checks that the server certificate was issued for the '
+                'hostname or IP address you connect to (its CN/SAN fields). '
+                'It does not check whether the certificate is signed by a '
+                'trusted CA — that is what Verify SSL Certificate does. Both '
+                'checks together give full TLS verification.\n\n'
+                'Off by default: many public VPN Gate and self-hosted servers '
+                'list only a DNS name in their certificate, so connecting by '
+                'IP address, or a server with a mismatched self-signed '
+                'certificate, would be rejected. Turn it off if you connect '
+                'by IP to a server whose certificate only lists its DNS name.',
             onChanged: (value) {
               setState(() {
                 _verifyHostName = value;
@@ -752,6 +767,11 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
             title: 'Custom SNI',
             subtitle: 'Override the TLS server name (SNI)',
             value: _useCustomSni,
+            help:
+                'Send a different TLS server name (SNI) during the handshake, '
+                'for servers behind a reverse proxy or CDN that route TLS by '
+                'SNI. Verify Hostname, when enabled, still checks the actual '
+                'connect hostname, not this value.',
             onChanged: (value) {
               setState(() {
                 _useCustomSni = value;
@@ -1651,14 +1671,29 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
             'used. Both apply to SSTP and SoftEther.',
       ),
       (
-        'Security / TLS',
-        'Verify SSL Certificate validates the server certificate chain against '
-            "Android's trusted CAs (and any certificates imported below). It "
-            'is off by default because many public VPN Gate and self-hosted '
-            'servers use self-signed certificates. Verify Hostname additionally '
-            'requires the certificate to match the host you connect to. SSL '
-            'Version pins a TLS version, and Custom SNI overrides the TLS '
-            'server name. All of these apply to both SSTP and SoftEther.',
+        'Verify SSL Certificate',
+        'Checks the certificate chain: the server certificate must be signed by '
+            "a CA trusted by Android (or imported under Add Certificate) and "
+            'must not be expired. It does not check the hostname in the '
+            'certificate. Off by default because many public VPN Gate and '
+            'self-hosted servers use self-signed certificates; turning it on '
+            'blocks those servers.',
+      ),
+      (
+        'Verify Hostname',
+        'Checks that the certificate was issued for the hostname or IP you '
+            'connect to (CN/SAN). It does not check the certificate chain. '
+            'Together with Verify SSL Certificate it gives full TLS '
+            'verification, like a browser. Off by default because public VPN '
+            'Gate certificates list only a DNS name (connecting by IP would '
+            'fail) and self-signed servers often have mismatched names.',
+      ),
+      (
+        'SSL Version / Custom SNI',
+        'SSL Version pins a TLS version (Auto negotiates TLS 1.3 down to '
+            '1.0). Custom SNI overrides the TLS server name sent during the '
+            'handshake; Verify Hostname still checks the real connect '
+            'hostname. Both apply to SSTP and SoftEther.',
       ),
       (
         'Tunnel',

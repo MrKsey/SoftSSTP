@@ -1,0 +1,1 @@
+Profile settings: the "?" help for Verify SSL Certificate and Verify Hostname now explains what each check does, how they differ, and why both are off by default. Added help for Custom DNS and Custom SNI.
